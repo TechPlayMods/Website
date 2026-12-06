@@ -1,667 +1,241 @@
-// ============================================================
-// CAROUSEL
-// ============================================================
-const slides = document.querySelectorAll('.carousel-slide');
-const nextBtn = document.getElementById('nextBtn');
-const prevBtn = document.getElementById('prevBtn');
-const dotsContainer = document.getElementById('carouselDots');
-let currentSlide = 0;
-const slideIntervalTime = 5000;
-let slideInterval;
-
-slides.forEach((_, index) => {
-    const dot = document.createElement('div');
-    dot.classList.add('dot');
-    if (index === 0) dot.classList.add('active');
-    dot.addEventListener('click', () => { goToSlide(index); resetTimer(); });
-    dotsContainer.appendChild(dot);
-});
-const dots = document.querySelectorAll('.dot');
-
-function updateSliders() {
-    slides.forEach((slide, index) => {
-        slide.classList.toggle('active', index === currentSlide);
-        dots[index].classList.toggle('active', index === currentSlide);
-    });
-}
-function nextSlide() { currentSlide = (currentSlide + 1) % slides.length; updateSliders(); }
-function prevSlide() { currentSlide = (currentSlide - 1 + slides.length) % slides.length; updateSliders(); }
-function goToSlide(index) { currentSlide = index; updateSliders(); }
-function startTimer() { slideInterval = setInterval(nextSlide, slideIntervalTime); }
-function resetTimer() { clearInterval(slideInterval); startTimer(); }
-
-nextBtn.addEventListener('click', () => { nextSlide(); resetTimer(); });
-prevBtn.addEventListener('click', () => { prevSlide(); resetTimer(); });
-
-let touchStartX = 0;
-const carouselEl = document.querySelector('.carousel-slider');
-carouselEl.addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; }, { passive: true });
-carouselEl.addEventListener('touchend', e => {
-    const diff = touchStartX - e.changedTouches[0].clientX;
-    if (Math.abs(diff) > 40) { diff > 0 ? nextSlide() : prevSlide(); resetTimer(); }
-});
-startTimer();
-
-
-// ============================================================
-// UNIFIED STATE
-// ============================================================
-const state = {
-    garantie: null,   // { dagen, label, prijs } — modchip garantie (geldt voor alle consoles)
-};
-const selectedConsoles = []; // [{ model, label, method, prijs }] — meerdere modchip consoles
-
-// Helper: console icoon per model
-function consoleIcon(model) {
-    return model === 'Lite' ? 'boxicons:handheld-alt-filled' : 'game-icons:game-console';
-}
-// Helper: totale modchip prijs
-function consolesTotal() {
-    return selectedConsoles.reduce((s, c) => s + c.prijs, 0);
-}
-
-
-// ============================================================
-// SERVICE CARDS — geladen uit services.json
-// ============================================================
-function buildServices(services) {
-    const grid = document.getElementById('servicesGrid');
-    if (!grid) return;
-
-    grid.innerHTML = services.map(s => {
-        const badge = s.badge
-            ? `<div class="badge ${s.badge.class || ''}"><i class="${s.badge.icon}"></i> ${s.badge.tekst}</div>`
-            : '';
-        const methodTag = s.methodTag
-            ? `<div class="method-tag ${s.methodTag.class || ''}">${s.methodTag.tekst}</div>`
-            : '';
-        const features = s.features
-            .map(f => `<li><i class="fa-solid fa-check"></i> ${f}</li>`)
-            .join('');
-        const btnClass = ['btn-card', s.btnClass, 'aanvragen-btn'].filter(Boolean).join(' ');
-
-        return `
-            <div class="card ${s.cardClass || ''}">
-                ${badge}
-                <div class="card-icon"><iconify-icon icon="${s.icon}"></iconify-icon></div>
-                <h3>${s.titel}</h3>
-                ${methodTag}
-                <p class="price">€ ${s.prijs},-</p>
-                <p class="price-sub">${s.prijsSub}</p>
-                <ul>${features}</ul>
-                <a href="#garantie" class="${btnClass}" data-model="${s.data.model}" data-prijs="${s.data.prijs}" data-label="${s.data.label}" data-method="${s.data.method}">Selecteer <i class="fa-solid fa-arrow-right"></i></a>
-            </div>`;
-    }).join('');
-}
-
-// Laad services.json
-fetch('services.json')
-    .then(r => r.json())
-    .then(d => buildServices(d.services))
-    .catch(err => console.error('Kon services.json niet laden:', err));
-
-
-// ============================================================
-// SERVICE CARD BUTTONS → select console, scroll to garantie
-// ============================================================
-document.addEventListener('click', (e) => {
-    const btn = e.target.closest('.aanvragen-btn');
-    if (!btn) return;
-    e.preventDefault();
-
-    // Voeg console toe (meerdere toegestaan, ook duplicaten)
-    selectedConsoles.push({
-        model: btn.dataset.model,
-        label: btn.dataset.label,
-        method: btn.dataset.method || '',
-        prijs: parseInt(btn.dataset.prijs)
-    });
-    // Default garantie als nog niet gekozen
-    if (!state.garantie) {
-        state.garantie = { dagen: '90', label: '90 Dagen Garantie', prijs: 0 };
-    }
-
-    // Korte visuele bevestiging op de knop
-    btn.classList.add('geselecteerd');
-    btn.innerHTML = '<i class="fa-solid fa-check"></i> Toegevoegd';
-    setTimeout(() => {
-        btn.classList.remove('geselecteerd');
-        btn.innerHTML = 'Selecteer <i class="fa-solid fa-arrow-right"></i>';
-    }, 1200);
-
-    refreshAll();
-    document.getElementById('garantie').scrollIntoView({ behavior: 'smooth', block: 'start' });
-});
-
-
-// ============================================================
-// GARANTIE CARD BUTTONS
-// ============================================================
-document.querySelectorAll('.garantie-select-btn').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-        e.preventDefault();
-
-        document.querySelectorAll('.garantie-select-btn[data-garantie]').forEach(b => {
-            b.classList.remove('geselecteerd');
-            b.innerHTML = 'Selecteer <i class="fa-solid fa-arrow-right"></i>';
-        });
-        btn.classList.add('geselecteerd');
-        btn.innerHTML = '<i class="fa-solid fa-check"></i> Geselecteerd';
-
-        state.garantie = {
-            dagen: btn.dataset.garantie,
-            label: btn.dataset.garantieLabel,
-            prijs: parseInt(btn.dataset.garantiePrijs)
-        };
-
-        refreshAll();
-        document.getElementById('contact').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
-});
-
-
-// ============================================================
-// FORM — manual dropdown / radio sync
-// ============================================================
-const consoleSelect = document.getElementById('console');
-document.getElementById('consoleAddBtn').addEventListener('click', () => {
-    const opt = consoleSelect.options[consoleSelect.selectedIndex];
-    if (!consoleSelect.value) return;
-    selectedConsoles.push({
-        model: consoleSelect.value,
-        label: opt.dataset.label || opt.text.split(' — ')[0],
-        method: opt.dataset.method || '',
-        prijs: parseInt(opt.dataset.prijs)
-    });
-    if (!state.garantie) {
-        state.garantie = { dagen: '90', label: '90 Dagen Garantie', prijs: 0 };
-    }
-    consoleSelect.value = '';
-    refreshAll();
-});
-
-// Verwijder een console uit de lijst
-function removeConsole(index) {
-    selectedConsoles.splice(index, 1);
-    if (selectedConsoles.length === 0) state.garantie = null;
-    refreshAll();
-}
-
-document.querySelectorAll('input[name="garantie"]').forEach(radio => {
-    radio.addEventListener('change', () => {
-        state.garantie = {
-            dagen: radio.value,
-            label: radio.value === '90' ? '90 Dagen Garantie' : '180 Dagen Garantie',
-            prijs: parseInt(radio.dataset.extra)
-        };
-        refreshAll();
-    });
-});
-
-
-// ============================================================
-// REFRESH ALL
-// ============================================================
-function refreshAll() {
-    updateStickyBar();
-    updateOrderSummary();
-    updateFormBlocks();
-}
-
-
-// ============================================================
-// FORM BLOCKS — show/hide garantie, show status labels
-// ============================================================
-function updateFormBlocks() {
-    const hasConsole = selectedConsoles.length > 0;
-
-    // Show garantie radio only after at least one console chosen
-    document.getElementById('garantieFormGroup').style.display = hasConsole ? '' : 'none';
-    document.getElementById('moddingEmpty').style.display      = hasConsole ? 'none' : '';
-
-    // Render console list in form
-    const listEl = document.getElementById('consoleList');
-    listEl.style.display = hasConsole ? '' : 'none';
-    listEl.innerHTML = selectedConsoles.map((c, i) =>
-        `<div class="intake-console-item">
-            <span class="intake-console-namecol">${c.label}${c.method ? `<span class="intake-method-badge intake-method-${c.method.toLowerCase()}">${c.method}</span>` : ''}</span>
-            <span class="intake-console-prijs">€ ${c.prijs},-</span>
-            <button type="button" class="intake-console-remove" data-idx="${i}" aria-label="Verwijderen"><i class="fa-solid fa-xmark"></i></button>
-        </div>`
-    ).join('');
-    listEl.querySelectorAll('.intake-console-remove').forEach(btn => {
-        btn.addEventListener('click', () => removeConsole(parseInt(btn.dataset.idx)));
-    });
-
-    // Sync garantie radio
-    if (state.garantie) {
-        const radio = document.querySelector(`input[name="garantie"][value="${state.garantie.dagen}"]`);
-        if (radio) radio.checked = true;
-    }
-
-    // Status badge
-    const moddingStatus = document.getElementById('moddingStatus');
-    if (moddingStatus) {
-        moddingStatus.textContent = '';
-        moddingStatus.className   = 'aanvraag-block-status';
-    }
-}
-
-
-// ============================================================
-// STICKY BAR
-// ============================================================
-const stickyBar          = document.getElementById('stickySelection');
-const stickyTotal        = document.getElementById('stickyTotal');
-const stickyGroupModchip = document.getElementById('stickyGroupModchip');
-const stickyModchipChips = document.getElementById('stickyModchipChips');
-
-// Console-kleur op basis van methode: Kamikaze = rood, DAT0 = oranje
-function consoleColor(c) {
-    if (c.method === 'Kamikaze') return { bg: '#ef4444', color: '#fff' };
-    if (c.method === 'DAT0')     return { bg: '#fb923c', color: '#000' };
-    if (c.model.includes('Lite')) return { bg: '#e2e8f0', color: '#0f1115' };
-    return { bg: '#00ff88', color: '#000' }; // V1/V2
-}
-// Unieke variant-sleutel per console (model + methode)
-function consoleVariant(c) {
-    if (c.method === 'Kamikaze') return 'kamikaze';
-    if (c.method === 'DAT0')     return 'dat0';
-    if (c.model.includes('Lite')) return 'lite';
-    return 'v1v2';
-}
-// Maak een badge
-function makeChip(label, style, onRemove) {
-    // Wrapper houdt de tekstbubbel en het kruis-bubbeltje samen
-    const wrap = document.createElement('div');
-    wrap.className = 'sticky-chip-wrap';
-
-    const text = document.createElement('div');
-    text.className = 'sticky-chip';
-    text.style.cssText = style;
-    text.innerHTML = `<span>${label}</span>`;
-    wrap.appendChild(text);
-
-    if (onRemove) {
-        text.classList.add('has-x');
-        const x = document.createElement('button');
-        x.type = 'button';
-        x.className = 'sticky-chip-x';
-        x.setAttribute('aria-label', 'Verwijderen');
-        x.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5 5 L19 19 M19 5 L5 19" stroke="#dc2626" stroke-width="4.5" stroke-linecap="round"/></svg>';
-        x.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); onRemove(); });
-        wrap.appendChild(x);
-    }
-    return wrap;
-}
-
-// Verwijder-helper
-function clearAllConsoles() {
-    selectedConsoles.length = 0;
-    state.garantie = null;
-    document.querySelectorAll('.aanvragen-btn').forEach(b => {
-        b.classList.remove('geselecteerd');
-        b.innerHTML = 'Selecteer <i class="fa-solid fa-arrow-right"></i>';
-    });
-    refreshAll();
-}
-
-function updateStickyBar() {
-    const hasConsole  = selectedConsoles.length > 0;
-    const hasGarantie = !!state.garantie;
-
-    // Clean up dynamic elements
-    document.querySelectorAll('.sticky-aanvraag-btn').forEach(c => c.remove());
-    stickyModchipChips.innerHTML = '';
-
-    if (!hasConsole) {
-        stickyBar.classList.remove('visible');
-        return;
-    }
-    stickyBar.classList.add('visible');
-
-    // ── MODCHIP GROUP ──
-    stickyGroupModchip.style.display = '';
-
-    // Console badges — bij 1 console de naam, bij meerdere een samenvatting
-    if (selectedConsoles.length === 1) {
-        const c = selectedConsoles[0];
-        const col = consoleColor(c);
-        stickyModchipChips.appendChild(makeChip(c.label, `background:${col.bg};color:${col.color};border-color:${col.bg};`, () => removeConsole(0)));
-    } else {
-        const n = selectedConsoles.length;
-        // Zelfde variant (model + methode)? → die kleur. Mix? → blauw
-        const uniqueVariants = new Set(selectedConsoles.map(consoleVariant));
-        const col = uniqueVariants.size === 1
-            ? consoleColor(selectedConsoles[0])
-            : { bg: '#3b82f6', color: '#fff' };
-        stickyModchipChips.appendChild(makeChip(n + ' consoles', `background:${col.bg};color:${col.color};border-color:${col.bg};`, clearAllConsoles));
-    }
-
-    // Garantie badge — schild + korte tekst
-    if (hasGarantie) {
-        const is180 = state.garantie.dagen === '180';
-        const style = is180
-            ? 'background:#f59e0b;color:#000;border-color:#f59e0b;'
-            : 'background:transparent;color:var(--text-muted);border-color:var(--border);';
-        const icon = is180 ? 'fa-shield' : 'fa-shield-halved';
-        const label = `<i class="fa-solid ${icon}" style="margin-right:6px;"></i>${state.garantie.dagen} dagen`;
-        stickyModchipChips.appendChild(makeChip(label, style));
-    }
-
-    // ── TOTAL + AANVRAAG KNOP ──
-    let total = consolesTotal();
-    if (hasGarantie) total += state.garantie.prijs;
-    const totalStr = '€ ' + total + ',-';
-
-    const stickyRight = document.querySelector('.sticky-right');
-    const aanvraagBtn = document.createElement('a');
-    aanvraagBtn.href = '#contact';
-    aanvraagBtn.className = 'sticky-aanvraag-btn';
-    aanvraagBtn.innerHTML = `<span class="sticky-btn-price">${totalStr}</span><span class="sticky-btn-divider"></span>Aanvraag <i class="fa-solid fa-arrow-right"></i>`;
-    stickyRight.appendChild(aanvraagBtn);
-    stickyTotal.style.display = 'none';
-}
-
-
-// ============================================================
-// ORDER SUMMARY PANEL
-// ============================================================
-function updateOrderSummary() {
-    const hasConsole  = selectedConsoles.length > 0;
-    const hasGarantie = !!state.garantie;
-
-    document.getElementById('summaryPlaceholder').style.display     = hasConsole ? 'none' : '';
-    document.getElementById('summaryModchipSection').style.display  = hasConsole ? '' : 'none';
-    document.getElementById('summaryGarantieRow').style.display     = hasGarantie ? '' : 'none';
-    document.getElementById('summaryGarantiePending').style.display = (hasConsole && !hasGarantie) ? '' : 'none';
-    document.getElementById('summaryTotalWrap').style.display       = hasConsole ? '' : 'none';
-    document.getElementById('summaryModchipIncludes').style.display = hasConsole ? '' : 'none';
-
-    // Render console rows
-    const consoleRows = document.getElementById('summaryConsoleRows');
-    if (hasConsole) {
-        consoleRows.innerHTML = selectedConsoles.map(c => {
-            const badge = c.method ? `<span class="summary-method-badge summary-method-${c.method.toLowerCase()}">${c.method}</span>` : '';
-            return `<div class="order-row">
-                <div class="order-row-label"><span class="summary-console-namecol">${c.label}${badge}</span></div>
-                <span class="order-row-prijs">€ ${c.prijs},-</span>
-            </div>`;
-        }).join('');
-    } else {
-        consoleRows.innerHTML = '';
-    }
-
-    if (hasGarantie) {
-        const gName = document.getElementById('summaryGarantieName');
-        gName.textContent = state.garantie.label;
-        gName.style.color = state.garantie.dagen === '180' ? '#f59e0b' : '#00ff88';
-        gName.style.fontWeight = '700';
-        document.getElementById('summaryGarantiePrice').textContent = state.garantie.prijs === 0 ? 'Inbegrepen' : '+ € ' + state.garantie.prijs + ',-';
-        document.getElementById('summaryGarantiePrice').style.color = state.garantie.prijs > 0 ? '#f59e0b' : '';
-    }
-
-    // Total
-    let total = 0;
-    if (hasConsole)  total += consolesTotal();
-    if (hasGarantie) total += state.garantie.prijs;
-    document.getElementById('summaryTotal').textContent = '€ ' + total + ',-';
-
-    // Includes list
-    if (hasConsole) {
-        document.getElementById('summaryModchipIncludesList').innerHTML = [
-            '<li><i class="fa-solid fa-check"></i> Picofly RP2040 Zero chip</li>',
-            '<li><i class="fa-solid fa-check"></i> Micro-soldeerwerk onder microscoop</li>',
-            '<li><i class="fa-solid fa-check"></i> Vervanging thermal paste</li>',
-            '<li><i class="fa-solid fa-check"></i> Gratis software-configuratie</li>',
-            '<li><i class="fa-solid fa-check"></i> Dual-boot setup</li>',
-            '<li><i class="fa-solid fa-check"></i> Standaard 90 dagen garantie</li>',
-        ].join('');
-    }
-}
-
-
-// ============================================================
-// KANAAL & SUBMIT
-// ============================================================
-const kanaalIcons   = { telegram: 'fa-brands fa-telegram', whatsapp: 'fa-brands fa-whatsapp', reddit: 'fa-brands fa-reddit', discord: 'fa-brands fa-discord' };
-const kanaalNamen   = { telegram: 'Verder via Telegram', whatsapp: 'Verder via WhatsApp', reddit: 'Verder via Reddit', discord: 'Verder via Discord' };
-const kanaalKlassen = { telegram: 'tg', whatsapp: 'wa', reddit: 'rd', discord: 'dc' };
-
-const submitBtn  = document.getElementById('submitBtn');
-const submitHint = document.getElementById('submitHint');
-
-document.querySelectorAll('.kanaal-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-        document.querySelectorAll('.kanaal-btn').forEach(b => b.classList.remove('geselecteerd'));
-        btn.classList.add('geselecteerd');
-        document.getElementById('gekozenKanaal').value = btn.dataset.kanaal;
-        document.getElementById('gekozenUrl').value    = btn.dataset.url;
-        submitBtn.disabled = false;
-        submitBtn.classList.remove('btn-submit-disabled');
-        submitHint.classList.add('hidden');
-        submitBtn.classList.remove('kleur-tg', 'kleur-wa', 'kleur-rd', 'kleur-dc');
-        submitBtn.classList.add('kleur-' + kanaalKlassen[btn.dataset.kanaal]);
-        const submitIcon = document.getElementById('submitIcon');
-        if (submitIcon) submitIcon.remove();
-    });
-});
-
-document.getElementById('modForm').addEventListener('submit', function(e) {
-    e.preventDefault();
-    const kanaal    = document.getElementById('gekozenKanaal').value;
-    const url       = document.getElementById('gekozenUrl').value;
-    const opmerking = document.getElementById('msg').value;
-
-    let bericht = 'Hoi! Ik wil een aanvraag doen 🎮\n';
-
-    if (selectedConsoles.length > 0) {
-        const garantie = state.garantie || { label: '90 Dagen Garantie', prijs: 0 };
-        bericht += `\n🔧 Modchip Installatie`;
-        selectedConsoles.forEach(c => {
-            const m = c.method ? ` (${c.method})` : '';
-            bericht += `\n• ${c.label}${m} (€ ${c.prijs},-)`;
-        });
-        bericht += `\nGarantie: ${garantie.label}`;
-        if (garantie.prijs > 0) bericht += ` (+ € ${garantie.prijs},-)`;
-    }
-
-    if (opmerking) bericht += `\n\nOpmerking: ${opmerking}`;
-
-    let finalUrl = url;
-    if (kanaal === 'telegram' || kanaal === 'whatsapp') {
-        finalUrl = url + '?text=' + encodeURIComponent(bericht);
-    }
-
-    document.getElementById('modForm').classList.add('hidden');
-    const successLink = document.getElementById('successLink');
-    successLink.href  = finalUrl;
-    successLink.className = 'btn-contact-large ' + kanaalKlassen[kanaal];
-    document.getElementById('successIcon').className     = kanaalIcons[kanaal];
-    document.getElementById('successKanaal').textContent = kanaalNamen[kanaal];
-    document.getElementById('successMessage').classList.remove('hidden');
-    document.getElementById('successMessage').scrollIntoView({ behavior: 'smooth', block: 'center' });
-});
-
-
-// ============================================================
-// HAMBURGER MENU
-// ============================================================
-const hamburger = document.getElementById('hamburger');
-const mainNav   = document.getElementById('mainNav');
-hamburger.addEventListener('click', () => {
-    hamburger.classList.toggle('open');
-    mainNav.classList.toggle('open');
-});
-document.querySelectorAll('.nav-link').forEach(link => {
-    link.addEventListener('click', () => {
-        hamburger.classList.remove('open');
-        mainNav.classList.remove('open');
-    });
-});
-
-
-// ============================================================
-// SCROLL-SPY — markeer actieve navbar-link per sectie
-// ============================================================
-(function navScrollSpy() {
-    const navLinks = [...document.querySelectorAll('#mainNav .nav-link')];
-    // Koppel elke link aan zijn sectie via de #hash
-    const map = navLinks
-        .map(link => {
-            const id = (link.getAttribute('href') || '').replace('#', '');
-            const section = id ? document.getElementById(id) : null;
-            return section ? { link, section } : null;
-        })
-        .filter(Boolean);
-    if (!map.length) return;
-
-    function setActive(link) {
-        navLinks.forEach(l => l.classList.remove('active'));
-        if (link) link.classList.add('active');
-    }
-
-    function onScroll() {
-        const offset = 140; // net onder de header
-        let current = null;
-        for (const { link, section } of map) {
-            const top = section.getBoundingClientRect().top;
-            if (top <= offset) current = link;
-        }
-        // Onderaan de pagina: forceer laatste sectie (Aanvraag Doen)
-        if ((window.innerHeight + window.scrollY) >= document.body.offsetHeight - 4) {
-            current = map[map.length - 1].link;
-        }
-        setActive(current);
-    }
-
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll, { passive: true });
-    onScroll();
-})();
-
-
-// ============================================================
-// FAQ ACCORDION
-// ============================================================
-document.querySelectorAll('.faq-question').forEach(btn => {
-    btn.addEventListener('click', () => {
-        const item   = btn.parentElement;
-        const isOpen = item.classList.contains('open');
-        document.querySelectorAll('.faq-item.open').forEach(el => el.classList.remove('open'));
-        if (!isOpen) item.classList.add('open');
-    });
-});
-
-
-// ============================================================
-// SCROLL ANIMATIONS
-// ============================================================
-const fadeEls = document.querySelectorAll('.card, .step, .review-card, .faq-item, .trust-item, .hero-stats');
-const observer = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-        if (entry.isIntersecting) {
-            entry.target.classList.add('visible');
-            observer.unobserve(entry.target);
-        }
-    });
-}, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
-fadeEls.forEach(el => { el.classList.add('fade-in'); observer.observe(el); });
-
-
-// ============================================================
-// REVIEWS
-// ============================================================
-function loadReviews() {
-    const reviews = [
-        { naam: "Daan V.",   console: "Switch OLED", score: 5, tekst: "Mijn OLED werkt perfect. Netjes verpakt teruggestuurd, alles uitgelegd via Telegram. Echt een vakman." },
-        { naam: "Kevin M.",  console: "Switch Lite",  score: 5, tekst: "Super snelle service. Binnen 2 dagen mijn Lite teruggestuurd met alles erop. Atmosphere werkte direct." },
-        { naam: "Sander R.", console: "Switch V2",    score: 5, tekst: "Twijfelde eerst, maar de foto's van het soldeerwerk overtuigden me. Chip zit er netjes in en alles werkt." },
-        { naam: "Luca B.",   console: "Switch OLED",  score: 5, tekst: "Communicatie was top, kreeg updates gedurende het hele proces. Switch werkt als een droom na de modchip." },
-        { naam: "Tim H.",    console: "Switch V1",    score: 5, tekst: "Goede prijs, nette afwerking en snel terug. Precies wat ik zocht. Aanrader voor iedereen." }
-    ];
-    const grid = document.getElementById('reviewsGrid');
-    if (!grid) return;
-    grid.innerHTML = '';
-    reviews.forEach(r => {
-        const stars = Array.from({length: 5}, (_, i) =>
-            `<i class="fa-solid fa-star" style="color:${i < r.score ? '#f59e0b' : '#334155'}"></i>`
-        ).join('');
-        const card = document.createElement('div');
-        card.classList.add('review-card', 'fade-in');
-        card.innerHTML = `<div class="review-stars">${stars}</div><p>"${r.tekst}"</p><div class="review-author"><span class="review-name">${r.naam}</span><span class="review-model">${r.console}</span></div>`;
-        grid.appendChild(card);
-        setTimeout(() => card.classList.add('visible'), 50);
-    });
-}
-loadReviews();
-
-
-// ============================================================
-// GRATIS TOAST — verschijnt 1x bij scrollen naar services
-// ============================================================
-(function () {
-    const servicesSection = document.getElementById('services');
-    if (!servicesSection) return;
-
-    let shown = false;
-
-    function showGratisToast() {
-        if (shown) return;
-        shown = true;
-
-        const toast = document.createElement('div');
-        toast.className = 'gratis-toast';
-        toast.setAttribute('role', 'status');
-        toast.innerHTML = `
-            <button type="button" class="gratis-toast-close" aria-label="Sluiten">
-                <i class="fa-solid fa-xmark"></i>
-            </button>
-            <div class="gratis-toast-icon"><i class="fa-solid fa-gift"></i></div>
-            <div class="gratis-toast-body">
-                <span class="gratis-toast-label">Gratis bij elke mod</span>
-                <span class="gratis-toast-title">Wij configureren jouw microSD-kaartje</span>
-            </div>`;
-        document.body.appendChild(toast);
-
-        // In-animatie
-        requestAnimationFrame(() => requestAnimationFrame(() => toast.classList.add('visible')));
-
-        let hideTimer;
-        function dismiss() {
-            clearTimeout(hideTimer);
-            toast.classList.remove('visible');
-            toast.addEventListener('transitionend', () => toast.remove(), { once: true });
-            setTimeout(() => toast.remove(), 700); // vangnet
-        }
-
-        toast.querySelector('.gratis-toast-close').addEventListener('click', dismiss);
-        hideTimer = setTimeout(dismiss, 6000);
-    }
-
-    // Trigger pas nadat de gebruiker echt naar services scrollt.
-    // Als de sectie al bij het laden in beeld staat, wachten we tot
-    // de gebruiker minstens een stukje gescrold heeft.
-    const obs = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-            if (entry.isIntersecting && window.scrollY > 50) {
-                showGratisToast();
-                obs.disconnect();
-            }
-        });
-    }, { threshold: 0.2 });
-
-    obs.observe(servicesSection);
-
-    // Vangnet: als de observer door schermhoogte niet afvuurt,
-    // toon de toast zodra de gebruiker voorbij de top van services scrollt.
-    function scrollFallback() {
-        const rect = servicesSection.getBoundingClientRect();
-        if (rect.top < window.innerHeight * 0.6 && rect.bottom > 0 && window.scrollY > 50) {
-            showGratisToast();
-            obs.disconnect();
-            window.removeEventListener('scroll', scrollFallback);
-        }
-    }
-    window.addEventListener('scroll', scrollFallback, { passive: true });
-})();
+<!-- Contact / Intake Section -->
+    <section id="contact" class="contact">
+        <div class="container">
+            <div class="intake-head">
+                <h2>Start Je Aanvraag</h2>
+                <p class="section-subtitle">Je selecties worden automatisch meegenomen. Kies een kanaal en verstuur.</p>
+            </div>
+
+            <div class="contact-layout">
+                <!-- LEFT: Form -->
+                <div class="contact-form-col">
+                    <form id="modForm">
+
+                        <!-- STEP 1 — MODCHIP -->
+                        <div class="intake-step" id="moddingBlock">
+                            <div class="intake-step-head">
+                                <span class="intake-step-num">1</span>
+                                <div class="intake-step-titles">
+                                    <span class="intake-step-title">Modchip Installatie</span>
+                                    <span class="intake-step-status aanvraag-block-status" id="moddingStatus"></span>
+                                </div>
+                                <i class="fa-solid fa-microchip intake-step-glyph"></i>
+                            </div>
+                            <div class="intake-step-body" id="moddingFields">
+                                <div class="form-group">
+                                    <label for="console">Welke Switch(es) heb je?</label>
+                                    <div class="intake-add-row">
+                                        <div class="intake-select-wrap">
+                                            <select id="console">
+                                                <option value="" disabled selected>Kies een model…</option>
+                                                <option value="V1/V2" data-prijs="85" data-label="Switch V1 / V2" data-method="">Nintendo Switch V1 / V2 — € 85,-</option>
+                                                <option value="OLED-DAT0" data-prijs="110" data-label="Switch OLED" data-method="DAT0">Nintendo Switch OLED (DAT0 Adapter) — € 110,-</option>
+                                                <option value="OLED-Kamikaze" data-prijs="130" data-label="Switch OLED" data-method="Kamikaze">Nintendo Switch OLED (Kamikaze) — € 130,-</option>
+                                                <option value="Lite" data-prijs="90" data-label="Switch Lite" data-method="">Nintendo Switch Lite — € 90,-</option>
+                                            </select>
+                                            <i class="fa-solid fa-chevron-down intake-select-arrow"></i>
+                                        </div>
+                                        <button type="button" class="intake-add-btn" id="consoleAddBtn"><i class="fa-solid fa-plus"></i> Toevoegen</button>
+                                    </div>
+                                </div>
+                                <div id="consoleList" class="intake-console-list"></div>
+                                <div class="form-group rep-garantie-group" id="garantieFormGroup" style="display:none;">
+                                    <label>Garantie op modchip <span class="intake-optional">(geldt voor alle modchips)</span></label>
+                                    <div class="intake-garantie">
+                                        <label class="intake-opt" id="garantie-label-90">
+                                            <input type="radio" name="garantie" value="90" data-extra="0" checked>
+                                            <span class="intake-opt-box">
+                                                <i class="fa-solid fa-shield-halved intake-opt-icon"></i>
+                                                <span class="intake-opt-main">
+                                                    <span class="intake-opt-name">90 Dagen</span>
+                                                    <span class="intake-opt-sub">Standaard, bij elke mod</span>
+                                                </span>
+                                                <span class="intake-opt-price">Inbegrepen</span>
+                                            </span>
+                                        </label>
+                                        <label class="intake-opt" id="garantie-label-180">
+                                            <input type="radio" name="garantie" value="180" data-extra="20">
+                                            <span class="intake-opt-box">
+                                                <i class="fa-solid fa-shield intake-opt-icon"></i>
+                                                <span class="intake-opt-main">
+                                                    <span class="intake-opt-name">180 Dagen</span>
+                                                    <span class="intake-opt-sub">Uitgebreid, 6 maanden</span>
+                                                </span>
+                                                <span class="intake-opt-price">+ € 20,-</span>
+                                            </span>
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="intake-hint" id="moddingEmpty">
+                                    <i class="fa-solid fa-arrow-up"></i> Kies een console via de servicecards of voeg er hier één toe
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- STEP 2 — KANAAL -->
+                        <div class="intake-step" id="contactBlock">
+                            <div class="intake-step-head">
+                                <span class="intake-step-num">2</span>
+                                <div class="intake-step-titles">
+                                    <span class="intake-step-title">Contactkanaal</span>
+                                    <span class="intake-step-status">Kies hoe je contact wilt</span>
+                                </div>
+                                <i class="fa-solid fa-comment intake-step-glyph"></i>
+                            </div>
+                            <div class="intake-step-body">
+                                <div class="intake-kanaal">
+                                    <button type="button" class="kanaal-btn intake-kanaal-btn btn-tg" data-kanaal="telegram" data-url="https://t.me/JOUW_TELEGRAM"><i class="fa-brands fa-telegram"></i><span>Telegram</span></button>
+                                    <button type="button" class="kanaal-btn intake-kanaal-btn btn-wa" data-kanaal="whatsapp" data-url="https://wa.me/JOUW_WHATSAPP"><i class="fa-brands fa-whatsapp"></i><span>WhatsApp</span></button>
+                                    <button type="button" class="kanaal-btn intake-kanaal-btn btn-rd" data-kanaal="reddit" data-url="https://reddit.com/u/JOUW_REDDIT"><i class="fa-brands fa-reddit"></i><span>Reddit</span></button>
+                                    <button type="button" class="kanaal-btn intake-kanaal-btn btn-dc" data-kanaal="discord" data-url="https://discord.com/users/JOUW_DISCORD"><i class="fa-brands fa-discord"></i><span>Discord</span></button>
+                                </div>
+                                <input type="hidden" id="gekozenKanaal" value="">
+                                <input type="hidden" id="gekozenUrl" value="">
+                                <div class="form-group" style="margin-top:18px;">
+                                    <label for="msg">Opmerkingen <span class="intake-optional">(optioneel)</span></label>
+                                    <textarea id="msg" rows="3" placeholder="Bijv. welke SD-kaart je gebruikt of eventuele vragen…"></textarea>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn-submit btn-submit-disabled" id="submitBtn" disabled>
+                            <i id="submitIcon" class="fa-solid fa-lock"></i> Aanvraag Verzenden
+                        </button>
+                        <p class="submit-hint" id="submitHint">Kies eerst een contactkanaal hierboven</p>
+                    </form>
+
+                    <div id="successMessage" class="success-box hidden">
+                        <div class="success-icon"><i class="fa-solid fa-circle-check"></i></div>
+                        <h3>Aanvraag Ontvangen!</h3>
+                        <p>Je aanvraag is geregistreerd. Klik hieronder om direct contact op te nemen.</p>
+                        <a href="#" id="successLink" target="_blank" class="btn-contact-large">
+                            <i id="successIcon" class="fa-brands fa-telegram"></i>
+                            <span id="successKanaal">Open kanaal</span>
+                        </a>
+                        <p class="success-note"><i class="fa-solid fa-lock"></i> Volledig anoniem en beveiligd</p>
+                    </div>
+                </div>
+
+                <!-- RIGHT: Live Order Summary -->
+                <div class="order-summary" id="orderSummary">
+                    <div class="order-summary-inner">
+                        <div class="order-summary-header">
+                            <i class="fa-solid fa-receipt"></i>
+                            <span>Jouw Overzicht</span>
+                        </div>
+
+                        <div class="order-placeholder" id="summaryPlaceholder">
+                            <i class="fa-regular fa-hand-pointer"></i>
+                            <p>Maak een selectie om je overzicht te zien</p>
+                        </div>
+
+                        <!-- MODCHIP SUB-CARD -->
+                        <div id="summaryModchipSection" class="summary-sub-card" style="display:none;">
+                            <div class="summary-sub-header summary-sub-header-mod">
+                                <span>Modchip Installatie</span>
+                            </div>
+                            <div id="summaryConsoleRows"></div>
+                            <div class="order-row order-row-garantie" id="summaryGarantieRow">
+                                <div class="order-row-label"><span id="summaryGarantieName">—</span></div>
+                                <span class="order-row-prijs" id="summaryGarantiePrice"></span>
+                            </div>
+                            <div class="order-row-garantie-pending" id="summaryGarantiePending" style="display:none;">
+                                Kies nog een garantie ↓
+                            </div>
+                            <div class="order-includes order-includes-sub" id="summaryModchipIncludes" style="display:none;">
+                                <p class="order-includes-title">Inbegrepen bij modchip:</p>
+                                <ul id="summaryModchipIncludesList"></ul>
+                            </div>
+                        </div>
+
+                        <div class="order-total-wrap" id="summaryTotalWrap" style="display:none;">
+                            <div class="order-divider"></div>
+                            <div class="order-total-row">
+                                <span class="order-total-label">Totaal</span>
+                                <span class="order-total-price" id="summaryTotal">€ —</span>
+                            </div>
+                            <p class="order-total-note"><i class="fa-solid fa-circle-info"></i> Betaling contant bij verzending</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FAQ Section -->
+    <section id="faq" class="faq">
+        <div class="container">
+            <h2>Veelgestelde Vragen</h2>
+            <p class="section-subtitle">Alles wat je wil weten, op een rijtje.</p>
+            <div class="faq-list">
+                <div class="faq-item">
+                    <button class="faq-question">Welk Switch-model heb ik eigenlijk? <i class="fa-solid fa-chevron-down"></i></button>
+                    <div class="faq-answer"><p>Kijk op de achterkant van je console naar het modelnummer. V1 = HAC-001, V2 = HAC-001(-01), OLED = HEG-001, Lite = HDH-001. Weet je het niet zeker? Stuur ons gewoon een foto via jouw voorkeurskanaal.</p></div>
+                </div>
+                <div class="faq-item">
+                    <button class="faq-question">Is mijn garantie dan weg? <i class="fa-solid fa-chevron-down"></i></button>
+                    <div class="faq-answer"><p>Ja, een hardware-modificatie verbreekt de fabrieksgarantie van Nintendo. De console werkt na de mod echter volledig normaal — en wij geven eigen garantie op onze installatie.</p></div>
+                </div>
+                <div class="faq-item">
+                    <button class="faq-question">Kan ik gebanned worden op Nintendo Online? <i class="fa-solid fa-chevron-down"></i></button>
+                    <div class="faq-answer"><p>We installeren altijd een EmuNAND-setup. Dit houdt je gemodificeerde omgeving volledig gescheiden van je originele systeem. Zolang je online gaat via SysNAND (ongemodificeerd), is het risico op een ban minimaal.</p></div>
+                </div>
+                <div class="faq-item">
+                    <button class="faq-question">Hoe lang duurt de hele procedure? <i class="fa-solid fa-chevron-down"></i></button>
+                    <div class="faq-answer"><p>Na ontvangst van je console is de modding zelf klaar binnen 24 uur. Inclusief verzenden heen en terug reken je op gemiddeld 3–5 werkdagen.</p></div>
+                </div>
+                <div class="faq-item">
+                    <button class="faq-question">Welke SD-kaart heb ik nodig? <i class="fa-solid fa-chevron-down"></i></button>
+                    <div class="faq-answer"><p>We raden minimaal een 128GB microSD aan (klasse A1 of A2). Een 256GB of groter is nog fijner als je veel games wilt opslaan. Wij configureren de kaart gratis als je deze meestuurt.</p></div>
+                </div>
+                <div class="faq-item">
+                    <button class="faq-question">Hoe stuur ik mijn console op? <i class="fa-solid fa-chevron-down"></i></button>
+                    <div class="faq-answer"><p>Je stuurt je console op naar een pakketkluis of pakketautomaat — wij geven je via jouw voorkeurskanaal de exacte locatie door. Wij halen het pakket daar op. Zorg dat de console goed verpakt is, bij voorkeur in de originele doos of met voldoende noppenfolie. Beschadiging tijdens transport valt buiten onze garantie.</p></div>
+                </div>
+                <div class="faq-item">
+                    <button class="faq-question">Moet ik mijn data en savegames back-uppen? <i class="fa-solid fa-chevron-down"></i></button>
+                    <div class="faq-answer"><p>Ja, dat raden we sterk aan. Maak vóór het opsturen uit voorzorg een back-up van je accountgegevens, savegames en belangrijke data, voor het geval er onverhoopt iets misgaat tijdens de installatie. De makkelijkste manier is om je savegames in de cloud te zetten via Nintendo Switch Online (let op: niet alle games ondersteunen cloud-saves). Wij zijn niet verantwoordelijk voor dataverlies, dus een eigen back-up is je beste bescherming.</p></div>
+                </div>
+                <div class="faq-item">
+                    <button class="faq-question">Moet ik accessoires meesturen zoals de dock of controllers? <i class="fa-solid fa-chevron-down"></i></button>
+                    <div class="faq-answer"><p>Nee, alleen de console zelf is nodig. Je hoeft geen dock, Joy-Cons, oplader of andere accessoires mee te sturen. Stuur optioneel wel je microSD-kaartje mee als je gratis software-configuratie wilt.</p></div>
+                </div>
+                <div class="faq-item">
+                    <button class="faq-question">Hoe betaal ik? <i class="fa-solid fa-chevron-down"></i></button>
+                    <div class="faq-answer"><p>Betaling gaat contant — je doet het exacte bedrag in de doos bij je console. Je betaalt dus vooraf voor het plaatsen van de modchip. Het geld wordt meegestuurd met de console naar de pakketkluis.</p></div>
+                </div>
+                <div class="faq-item">
+                    <button class="faq-question">Mijn console is al eerder geopend geweest — is dat een probleem? <i class="fa-solid fa-chevron-down"></i></button>
+                    <div class="faq-answer"><p>Voorafgaand aan de installatie voeren wij een technische inspectie uit. Indien wij gebreken vaststellen, informeren wij je direct via jouw voorkeurskanaal. Vanwege kwaliteitswaarborging plaatsen wij geen modchip op consoles met dusdanige schade dat de betrouwbaarheid op lange termijn niet kan worden gegarandeerd.</p></div>
+                </div>
+                <div class="faq-item">
+                    <button class="faq-question">Kan ik nog gewoon Nintendo games spelen na het plaatsen van de modchip? <i class="fa-solid fa-chevron-down"></i></button>
+                    <div class="faq-answer"><p>Ja, absoluut. Wij installeren altijd een dual-boot setup met SysNAND en EmuNAND. Je SysNAND is je originele, ongemodificeerde omgeving — daar kun je gewoon je Nintendo games spelen en online gaan alsof er niets veranderd is. Je EmuNAND is de gemodificeerde omgeving voor homebrew en back-ups.</p></div>
+                </div>
+                <div class="faq-item">
+                    <button class="faq-question">Wat is EmuNAND en waarom heb ik dat nodig? <i class="fa-solid fa-chevron-down"></i></button>
+                    <div class="faq-answer"><p>EmuNAND (Emulated NAND) is een virtuele kopie van het geheugen van je console, opgeslagen op je microSD-kaart. Alle homebrew en aanpassingen draaien uitsluitend in deze omgeving. Zo blijft je originele systeem (SysNAND) volledig schoon en onaangetast — ideaal om veilig online te blijven op Nintendo.</p></div>
+                </div>
+                <div class="faq-item">
+                    <button class="faq-question">Moet ik mijn console updaten? <i class="fa-solid fa-chevron-down"></i></button>
+                    <div class="faq-answer"><p>Wij raden aan om <strong>niet te updaten</strong> via de EmuNAND-omgeving, tenzij er nieuwe sigpatches beschikbaar zijn. Start je op in OFW (Original Firmware) — dat is het originele Nintendo-systeem zonder enige aanpassing — dan kun je wel gewoon updaten via Nintendo, want in OFW is er niets gemodificeerd en gedraag je je als een gewone Switch-gebruiker. Kort gezegd: updaten in OFW is veilig, updaten in EmuNAND alleen als je weet wat je doet.</p></div>
+                </div>
+                <div class="faq-item">
+                    <button class="faq-question">Wat is OFW? <i class="fa-solid fa-chevron-down"></i></button>
+                    <div class="faq-answer"><p>OFW staat voor <strong>Original Firmware</strong> — dit is de standaard Nintendo-software zoals die op je console staat, zonder enige aanpassing. Wanneer je opstart via OFW gedraag je je als een volledig normale Switch-gebruiker. Er is geen spoor van een modchip of homebrew zichtbaar voor Nintendo. Dit is de omgeving die je gebruikt voor online spelen en officiële updates.</p></div>
+                </div>
+                <div class="faq-item">
+                    <button class="faq-question">Werkt de modchip nog na een Nintendo software-update? <i class="fa-solid fa-chevron-down"></i></button>
+                    <div class="faq-answer"><p>De Picofly RP2040 Zero modchip werkt op hardwareniveau — een software-update van Nintendo kan de chip zelf niet uitschakelen. Wel kunnen updates ervoor zorgen dat sigpatches tijdelijk niet meer werken in EmuNAND, totdat de homebrew-community deze bijwerkt. Wij raden daarom aan om updates in EmuNAND even uit te stellen tot de community sigpatches heeft uitgebracht voor de nieuwe versie.</p></div>
+                </div>
+                <div class="faq-item">
+                    <button class="faq-question">Kan ik de status van mijn console volgen? <i class="fa-solid fa-chevron-down"></i></button>
+                    <div class="faq-answer"><p>Ja — wij houden je op de hoogte van elke stap via jouw voorkeurskanaal: ontvangst, inspectie, installatie en retourzending. Heb je een vraag tussendoor? Stuur gewoon een berichtje.</p></div>
+                </div>
+                <div class="faq-item">
+                    <button class="faq-question">Welke homebrew apps zijn er beschikbaar? <i class="fa-solid fa-chevron-down"></i></button>
+                    <div class="faq-answer"><p>Er is een grote homebrew-community actief voor de Nintendo Switch. Populaire toepassingen zijn onder andere emulators (zoals RetroArch voor klassieke spelletjes), mediaspelers, back-upbeheer via DBI, cheat-tools en veel meer. Na installatie heb je toegang tot de Homebrew Menu waar je zelf apps kunt toevoegen.</p></div>
+                </div>
+            </div>
+        </div>
+    </section>
