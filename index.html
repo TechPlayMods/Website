@@ -21,10 +21,6 @@
                     <span class="sticky-group-label">Modchip</span>
                     <div class="sticky-group-chips" id="stickyModchipChips"></div>
                 </div>
-                <div class="sticky-group" id="stickyGroupRepair" style="display:none;">
-                    <span class="sticky-group-label">Reparatie</span>
-                    <div class="sticky-group-chips" id="stickyRepairChips"></div>
-                </div>
             </div>
             <div class="sticky-right">
                 <div class="sticky-total" id="stickyTotal"></div>
@@ -43,7 +39,6 @@
             </button>
             <nav id="mainNav">
                 <a href="#services" class="nav-link">Services</a>
-                <a href="#reparatie" class="nav-link">Reparatie</a>
                 <a href="#portfolio" class="nav-link">Ons Werk</a>
                 <a href="#werkwijze" class="nav-link">Werkwijze</a>
                 <a href="#faq" class="nav-link">FAQ</a>
@@ -106,7 +101,7 @@
                     <h3>90 Dagen Garantie</h3>
                     <p class="garantie-prijs">Inbegrepen bij elke mod</p>
                     <ul>
-                        <li><i class="fa-solid fa-check"></i> Gratis reparatie bij installatiefout</li>
+                        <li><i class="fa-solid fa-check"></i> Gratis herstel bij installatiefout</li>
                         <li><i class="fa-solid fa-check"></i> Volledige herinstallatie indien nodig</li>
                         <li><i class="fa-solid fa-check"></i> Geldig bij normaal gebruik</li>
                         <li><i class="fa-solid fa-check"></i> Snelle afhandeling via jouw voorkeurskanaal</li>
@@ -122,7 +117,7 @@
                     <ul>
                         <li><i class="fa-solid fa-check"></i> Alles van de 90 dagen garantie</li>
                         <li><i class="fa-solid fa-check"></i> Dubbele looptijd — 6 maanden dekking</li>
-                        <li><i class="fa-solid fa-check"></i> Prioriteit bij reparaties</li>
+                        <li><i class="fa-solid fa-check"></i> Prioriteit bij garantiegevallen</li>
                         <li><i class="fa-solid fa-check"></i> Ideaal voor de Kamikaze-methode</li>
                     </ul>
                     <a href="#contact" class="btn-card garantie-select-btn" data-garantie="180" data-garantie-label="180 Dagen Garantie" data-garantie-prijs="20">Selecteer <i class="fa-solid fa-arrow-right"></i></a>
@@ -137,7 +132,7 @@
                         <li><i class="fa-solid fa-check"></i> Software-configuratie problemen</li>
                         <li><i class="fa-solid fa-times red"></i> Fysieke schade door de klant</li>
                         <li><i class="fa-solid fa-times red"></i> Waterschade</li>
-                        <li><i class="fa-solid fa-times red"></i> Zelf geprobeerd te repareren</li>
+                        <li><i class="fa-solid fa-times red"></i> Zelf geprobeerd te herstellen</li>
                         <li><i class="fa-solid fa-times red"></i> Verlies van data of savegames</li>
                     </ul>
                 </div>
@@ -213,92 +208,6 @@
             </div>
         </div>
     </section>
-
-
-    <!-- Reparatie Section -->
-    <section id="reparatie" class="reparatie">
-        <div class="container">
-            <h2>Onze Reparatie Services</h2>
-            <p class="section-subtitle">Kapotte Joy-Con, gebarsten scherm of slechte batterij? Selecteer één of meerdere reparaties en stuur ze mee in je aanvraag.</p>
-
-            <!-- Model snelkeuze (gevuld vanuit reparaties.json) -->
-            <div class="rep-model-jump" id="repModelJump"></div>
-
-            <!-- Model blokken (gevuld vanuit reparaties.json) -->
-            <div id="repModelBlocks"></div>
-
-            <!-- Selected bar -->
-            <div class="rep-selected-bar" id="repSelectedBar" style="display:none;">
-                <div class="rep-selected-bar-inner">
-                    <div class="rep-selected-left">
-                        <i class="fa-solid fa-screwdriver-wrench"></i>
-                        <span id="repSelectedCount"></span>
-                        <div class="rep-selected-chips" id="repSelectedChips"></div>
-                    </div>
-                    <div class="rep-selected-right">
-                        <span class="rep-selected-total" id="repSelectedTotal"></span>
-                        <a href="#contact" class="rep-selected-btn">Aanvraag starten <i class="fa-solid fa-arrow-right"></i></a>
-                    </div>
-                </div>
-            </div>
-
-            <p class="rep-note"><i class="fa-solid fa-circle-info"></i> Prijzen zijn indicatief. Definitieve prijs na inspectie. Twijfel je? Stuur een berichtje — we kijken gratis mee.</p>
-        </div>
-    </section>
-
-
-    <!-- Garantie op Reparatie -->
-    <section id="garantie-reparatie" class="garantie garantie-rep">
-        <div class="container">
-            <span class="sectie-eyebrow sectie-eyebrow-rep"><i class="fa-solid fa-screwdriver-wrench"></i> Reparatie</span>
-            <h2>Garantie op Reparatie</h2>
-            <p class="section-subtitle">Ook op elke reparatie geven wij garantie — zodat je met een gerust hart je console terugkrijgt.</p>
-            <div class="garantie-grid">
-                <div class="garantie-card garantie-basis">
-                    <div class="garantie-icon"><i class="fa-solid fa-shield-halved"></i></div>
-                    <div class="garantie-badge">Standaard</div>
-                    <h3>90 Dagen Garantie</h3>
-                    <p class="garantie-prijs">Inbegrepen bij elke reparatie</p>
-                    <ul>
-                        <li><i class="fa-solid fa-check"></i> Gratis herstel bij defect aan onze reparatie</li>
-                        <li><i class="fa-solid fa-check"></i> Nieuw onderdeel indien nodig</li>
-                        <li><i class="fa-solid fa-check"></i> Geldig bij normaal gebruik</li>
-                        <li><i class="fa-solid fa-check"></i> Snelle afhandeling via jouw voorkeurskanaal</li>
-                    </ul>
-                    <a href="#contact" class="btn-card garantie-select-btn">Selecteer <i class="fa-solid fa-arrow-right"></i></a>
-                </div>
-                <div class="garantie-card garantie-premium">
-                    <div class="garantie-populair">Aanbevolen</div>
-                    <div class="garantie-icon"><i class="fa-solid fa-shield"></i></div>
-                    <div class="garantie-badge garantie-badge-gold">Uitgebreid</div>
-                    <h3>180 Dagen Garantie</h3>
-                    <p class="garantie-prijs">+ € 15,- eenmalig</p>
-                    <ul>
-                        <li><i class="fa-solid fa-check"></i> Alles van de 90 dagen garantie</li>
-                        <li><i class="fa-solid fa-check"></i> Dubbele looptijd — 6 maanden dekking</li>
-                        <li><i class="fa-solid fa-check"></i> Prioriteit bij vervolgreparaties</li>
-                        <li><i class="fa-solid fa-check"></i> Extra zekerheid op onderdelen</li>
-                    </ul>
-                    <a href="#contact" class="btn-card garantie-select-btn">Selecteer <i class="fa-solid fa-arrow-right"></i></a>
-                </div>
-                <div class="garantie-card garantie-info">
-                    <div class="garantie-icon"><i class="fa-solid fa-circle-info"></i></div>
-                    <div class="garantie-badge garantie-badge-muted">Voorwaarden</div>
-                    <h3>Wat valt eronder?</h3>
-                    <ul>
-                        <li><i class="fa-solid fa-check"></i> Defect aan vervangen onderdeel</li>
-                        <li><i class="fa-solid fa-check"></i> Onderdeel werkt niet naar behoren</li>
-                        <li><i class="fa-solid fa-check"></i> Montagefout bij de reparatie</li>
-                        <li><i class="fa-solid fa-times red"></i> Nieuwe schade door de klant</li>
-                        <li><i class="fa-solid fa-times red"></i> Waterschade</li>
-                        <li><i class="fa-solid fa-times red"></i> Zelf geprobeerd te repareren</li>
-                        <li><i class="fa-solid fa-times red"></i> Verlies van data of savegames</li>
-                    </ul>
-                </div>
-            </div>
-        </div>
-    </section>
-
 
     <!-- Gratis Extra Service -->
     <section id="gratis" class="gratis-service">
@@ -442,17 +351,8 @@
                     <div class="timeline-card">
                         <div class="timeline-step-badge">Stap 1</div>
                         <h4>Kies je service</h4>
-                        <div class="timeline-split">
-                            <div class="timeline-split-block timeline-split-mod">
-                                <span class="timeline-split-label"><i class="fa-solid fa-microchip"></i> Modchip</span>
-                                <p>Kies je consolemodel en garantieniveau. Prijs direct zichtbaar.</p>
-                            </div>
-                            <div class="timeline-split-block timeline-split-rep">
-                                <span class="timeline-split-label"><i class="fa-solid fa-screwdriver-wrench"></i> Reparatie</span>
-                                <p>Selecteer één of meerdere reparaties uit de lijst. Combineren met modchip kan ook.</p>
-                            </div>
-                        </div>
-                        <div class="timeline-tag"><i class="fa-solid fa-clock"></i> &lt; 1 minuut</div>
+                        <p>Kies je consolemodel en garantieniveau. Prijs direct zichtbaar.</p>
+                        <div class="timeline-tag"><i class="fa-solid fa-clock"></i> < 1 minuut</div>
                     </div>
                 </div>
 
@@ -485,16 +385,7 @@
                     <div class="timeline-card">
                         <div class="timeline-step-badge">Stap 4</div>
                         <h4>Uitvoering & testen</h4>
-                        <div class="timeline-split">
-                            <div class="timeline-split-block timeline-split-mod">
-                                <span class="timeline-split-label"><i class="fa-solid fa-microchip"></i> Modchip</span>
-                                <p>Picofly RP2040 Zero geïnstalleerd onder de microscoop. Daarna boot-test, software-check en EmuNAND-setup.</p>
-                            </div>
-                            <div class="timeline-split-block timeline-split-rep">
-                                <span class="timeline-split-label"><i class="fa-solid fa-screwdriver-wrench"></i> Reparatie</span>
-                                <p>Onderdeel vervangen met originele kwaliteitsonderdelen. Daarna volledige functietest.</p>
-                            </div>
-                        </div>
+                        <p>Picofly RP2040 Zero geïnstalleerd onder de microscoop. Daarna boot-test, software-check en EmuNAND-setup.</p>
                         <div class="timeline-tag"><i class="fa-solid fa-stopwatch"></i> Klaar binnen 24 uur na ontvangst</div>
                     </div>
                 </div>
@@ -545,7 +436,7 @@
                 </div>
                 <div class="faq-item">
                     <button class="faq-question">Moet ik mijn data en savegames back-uppen? <i class="fa-solid fa-chevron-down"></i></button>
-                    <div class="faq-answer"><p>Ja, dat raden we sterk aan. Maak vóór het opsturen uit voorzorg een back-up van je accountgegevens, savegames en belangrijke data, voor het geval er onverhoopt iets misgaat tijdens de installatie of reparatie. De makkelijkste manier is om je savegames in de cloud te zetten via Nintendo Switch Online (let op: niet alle games ondersteunen cloud-saves). Wij zijn niet verantwoordelijk voor dataverlies, dus een eigen back-up is je beste bescherming.</p></div>
+                    <div class="faq-answer"><p>Ja, dat raden we sterk aan. Maak vóór het opsturen uit voorzorg een back-up van je accountgegevens, savegames en belangrijke data, voor het geval er onverhoopt iets misgaat tijdens de installatie. De makkelijkste manier is om je savegames in de cloud te zetten via Nintendo Switch Online (let op: niet alle games ondersteunen cloud-saves). Wij zijn niet verantwoordelijk voor dataverlies, dus een eigen back-up is je beste bescherming.</p></div>
                 </div>
                 <div class="faq-item">
                     <button class="faq-question">Moet ik accessoires meesturen zoals de dock of controllers? <i class="fa-solid fa-chevron-down"></i></button>
@@ -557,7 +448,7 @@
                 </div>
                 <div class="faq-item">
                     <button class="faq-question">Mijn console is al eerder geopend geweest — is dat een probleem? <i class="fa-solid fa-chevron-down"></i></button>
-                    <div class="faq-answer"><p>Voorafgaand aan de installatie voeren wij een technische inspectie uit. Indien wij gebreken vaststellen, informeren wij je direct via jouw voorkeurskanaal. Indien reparatie vereist is, sturen wij je een prijsopgave; na jouw goedkeuring verrekenen wij dit bedrag met het bijgevoegde contante geld. Vanwege kwaliteitswaarborging plaatsen wij geen modchip op consoles met dusdanige schade dat de betrouwbaarheid op lange termijn niet kan worden gegarandeerd.</p></div>
+                    <div class="faq-answer"><p>Voorafgaand aan de installatie voeren wij een technische inspectie uit. Indien wij gebreken vaststellen, informeren wij je direct via jouw voorkeurskanaal. Vanwege kwaliteitswaarborging plaatsen wij geen modchip op consoles met dusdanige schade dat de betrouwbaarheid op lange termijn niet kan worden gegarandeerd.</p></div>
                 </div>
                 <div class="faq-item">
                     <button class="faq-question">Kan ik nog gewoon Nintendo games spelen na het plaatsen van de modchip? <i class="fa-solid fa-chevron-down"></i></button>
@@ -665,63 +556,10 @@
                             </div>
                         </div>
 
-                        <!-- STEP 2 — REPARATIE -->
-                        <div class="intake-step" id="reparatieBlock">
-                            <div class="intake-step-head">
-                                <span class="intake-step-num">2</span>
-                                <div class="intake-step-titles">
-                                    <span class="intake-step-title">Reparatie</span>
-                                    <span class="intake-step-status aanvraag-block-status" id="reparatieStatus"></span>
-                                </div>
-                                <i class="fa-solid fa-screwdriver-wrench intake-step-glyph"></i>
-                            </div>
-                            <div class="intake-step-body">
-                                <div class="intake-hint" id="repAanvraagEmpty">
-                                    <i class="fa-solid fa-arrow-up"></i> Selecteer reparaties via de sectie hierboven
-                                    <a href="#reparatie" class="rep-aanvraag-link">Naar reparaties ↑</a>
-                                </div>
-                                <div id="repAanvraagFilled" style="display:none;">
-                                    <div id="repFormItems"></div>
-                                    <div class="intake-rep-total">
-                                        <span>Indicatieve totaalprijs</span>
-                                        <span id="repFormPrijs" class="intake-rep-total-price">—</span>
-                                    </div>
-                                    <button type="button" class="intake-clear" id="repAanvraagClear"><i class="fa-solid fa-xmark"></i> Selectie wissen</button>
-                                    <div class="form-group rep-garantie-group" id="repGarantieFormGroup">
-                                        <label>Garantie op reparatie <span class="intake-optional">(geldt voor alle reparaties)</span></label>
-                                        <div class="intake-garantie">
-                                            <label class="intake-opt">
-                                                <input type="radio" name="rep_garantie" value="90" data-extra="0" checked>
-                                                <span class="intake-opt-box">
-                                                    <i class="fa-solid fa-shield-halved intake-opt-icon"></i>
-                                                    <span class="intake-opt-main">
-                                                        <span class="intake-opt-name">90 Dagen</span>
-                                                        <span class="intake-opt-sub">Standaard, bij elke reparatie</span>
-                                                    </span>
-                                                    <span class="intake-opt-price">Inbegrepen</span>
-                                                </span>
-                                            </label>
-                                            <label class="intake-opt">
-                                                <input type="radio" name="rep_garantie" value="180" data-extra="15">
-                                                <span class="intake-opt-box">
-                                                    <i class="fa-solid fa-shield intake-opt-icon"></i>
-                                                    <span class="intake-opt-main">
-                                                        <span class="intake-opt-name">180 Dagen</span>
-                                                        <span class="intake-opt-sub">Uitgebreid, 6 maanden</span>
-                                                    </span>
-                                                    <span class="intake-opt-price">+ € 15,-</span>
-                                                </span>
-                                            </label>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- STEP 3 — KANAAL -->
+                        <!-- STEP 2 — KANAAL -->
                         <div class="intake-step" id="contactBlock">
                             <div class="intake-step-head">
-                                <span class="intake-step-num">3</span>
+                                <span class="intake-step-num">2</span>
                                 <div class="intake-step-titles">
                                     <span class="intake-step-title">Contactkanaal</span>
                                     <span class="intake-step-status">Kies hoe je contact wilt</span>
@@ -739,7 +577,7 @@
                                 <input type="hidden" id="gekozenUrl" value="">
                                 <div class="form-group" style="margin-top:18px;">
                                     <label for="msg">Opmerkingen <span class="intake-optional">(optioneel)</span></label>
-                                    <textarea id="msg" rows="3" placeholder="Bijv. beschrijving van het probleem, welke SD-kaart je gebruikt…"></textarea>
+                                    <textarea id="msg" rows="3" placeholder="Bijv. welke SD-kaart je gebruikt of eventuele vragen…"></textarea>
                                 </div>
                             </div>
                         </div>
@@ -794,22 +632,6 @@
                             </div>
                         </div>
 
-                        <!-- REPARATIE SUB-CARD -->
-                        <div id="summaryReparatieSection" class="summary-sub-card" style="display:none;">
-                            <div class="summary-sub-header summary-sub-header-rep">
-                                <span>Reparatie</span>
-                            </div>
-                            <div id="summaryRepairRows"></div>
-                            <div class="order-row order-row-garantie" id="summaryRepGarantieRow" style="display:none;">
-                                <div class="order-row-label"><span id="summaryRepGarantieName">—</span></div>
-                                <span class="order-row-prijs" id="summaryRepGarantiePrice"></span>
-                            </div>
-                            <div class="order-includes order-includes-sub" id="summaryReparatieIncludes" style="display:none;">
-                                <p class="order-includes-title">Inbegrepen bij reparatie:</p>
-                                <ul id="summaryReparatieIncludesList"></ul>
-                            </div>
-                        </div>
-
                         <div class="order-total-wrap" id="summaryTotalWrap" style="display:none;">
                             <div class="order-divider"></div>
                             <div class="order-total-row">
@@ -830,7 +652,7 @@
             <div class="footer-grid">
                 <div class="footer-brand">
                     <span class="footer-logo-text"><a href="#top" class="logo-link"><span class="logo-text">TechPlay<span class="logo-accent">Mods</span></span></a></span>
-                    <p class="footer-tagline">Professionele Nintendo Switch modchip installatie & reparatie — uitgevoerd onder de microscoop.</p>
+                    <p class="footer-tagline">Professionele Nintendo Switch modchip installatie — uitgevoerd onder de microscoop.</p>
                     <div class="footer-socials">
                         <a href="https://t.me/JOUW_TELEGRAM" target="_blank" class="footer-social-btn footer-social-tg"><i class="fa-brands fa-telegram"></i> Telegram</a>
                         <a href="https://wa.me/JOUW_WHATSAPP" target="_blank" class="footer-social-btn footer-social-wa"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>
@@ -841,7 +663,6 @@
                 <div class="footer-nav-col">
                     <p class="footer-nav-title">Services</p>
                     <a href="#services">Modchip Installatie</a>
-                    <a href="#reparatie">Reparatie</a>
                     <a href="#garantie">Garantie</a>
                     <a href="#portfolio">Ons Werk</a>
                 </div>
@@ -853,7 +674,7 @@
                 </div>
             </div>
             <div class="footer-bottom">
-                <p class="footer-copy">&copy; 2026 TechPlay Mods</p>
+                <p class="footer-copy">© 2026 TechPlay Mods</p>
                 <p class="footer-disclaimer">Uitsluitend hardware-modificaties voor homebrew & eigen back-ups. Niet gelieerd aan Nintendo.</p>
             </div>
         </div>
