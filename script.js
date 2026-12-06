@@ -575,11 +575,11 @@ fadeEls.forEach(el => { el.classList.add('fade-in'); observer.observe(el); });
 // ============================================================
 function loadReviews() {
     const reviews = [
-        { naam: "Daan V.",   console: "Switch OLED", score: 5, tekst: "Mijn OLED werkt perfect. Netjes verpakt teruggestuurd, alles uitgelegd via Telegram. Echt een vakman." },
-        { naam: "Kevin M.",  console: "Switch Lite",  score: 5, tekst: "Super snelle service. Binnen 2 dagen mijn Lite teruggestuurd met alles erop. Atmosphere werkte direct." },
-        { naam: "Sander R.", console: "Switch V2",    score: 5, tekst: "Twijfelde eerst, maar de foto's van het soldeerwerk overtuigden me. Chip zit er netjes in en alles werkt." },
-        { naam: "Luca B.",   console: "Switch OLED",  score: 5, tekst: "Communicatie was top, kreeg updates gedurende het hele proces. Switch werkt als een droom na de modchip." },
-        { naam: "Tim H.",    console: "Switch V1",    score: 5, tekst: "Goede prijs, nette afwerking en snel terug. Precies wat ik zocht. Aanrader voor iedereen." }
+        { naam: "Daan V.",   console: "Switch OLED", score: 5, datum: "14 nov 2026", tekst: "Mijn OLED werkt perfect. Netjes verpakt teruggestuurd, alles uitgelegd via Telegram. Echt een vakman." },
+        { naam: "Kevin M.",  console: "Switch Lite",  score: 5, datum: "3 aug 2026",  tekst: "Super snelle service. Binnen 2 dagen mijn Lite teruggestuurd met alles erop. Atmosphere werkte direct." },
+        { naam: "Sander R.", console: "Switch V2",    score: 5, datum: "19 apr 2026", tekst: "Twijfelde eerst, maar de foto's van het soldeerwerk overtuigden me. Chip zit er netjes in en alles werkt." },
+        { naam: "Luca B.",   console: "Switch OLED",  score: 5, datum: "11 jan 2026", tekst: "Communicatie was top, kreeg updates gedurende het hele proces. Switch werkt als een droom na de modchip." },
+        { naam: "Tim H.",    console: "Switch V1",    score: 5, datum: "27 sep 2025", tekst: "Goede prijs, nette afwerking en snel terug. Precies wat ik zocht. Aanrader voor iedereen." }
     ];
     const grid = document.getElementById('reviewsGrid');
     if (!grid) return;
@@ -590,7 +590,16 @@ function loadReviews() {
         ).join('');
         const card = document.createElement('div');
         card.classList.add('review-card', 'fade-in');
-        card.innerHTML = `<div class="review-stars">${stars}</div><p>"${r.tekst}"</p><div class="review-author"><span class="review-name">${r.naam}</span><span class="review-model">${r.console}</span></div>`;
+        card.innerHTML = `
+            <div class="review-top">
+                <div class="review-stars">${stars}</div>
+                <span class="review-date">${r.datum}</span>
+            </div>
+            <p>"${r.tekst}"</p>
+            <div class="review-author">
+                <span class="review-name">${r.naam}</span>
+                <span class="review-model">${r.console}</span>
+            </div>`;
         grid.appendChild(card);
         setTimeout(() => card.classList.add('visible'), 50);
     });
