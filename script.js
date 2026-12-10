@@ -224,15 +224,8 @@ function updateSubmitBtn() {
 
     if (selectedConsoles.length > 0) {
         const total = consolesTotal() + garantieTotal();
-    const totalStr = '€ ' + total + ',-';
-
-    const stickyRight = document.querySelector('.sticky-right');
-    const aanvraagBtn = document.createElement('a');
-    aanvraagBtn.href = '#contact';
-    aanvraagBtn.className = 'sticky-aanvraag-btn';
-    aanvraagBtn.innerHTML = `<span class="sticky-btn-price">${totalStr}</span><span class="sticky-btn-divider"></span>Aanvraag <i class="fa-solid fa-arrow-right"></i>`;
-    stickyRight.appendChild(aanvraagBtn);
-    stickyTotal.style.display = 'none';
+        priceEl.textContent = '€ ' + total + ',-';
+        priceWrap.style.display = 'inline-flex';
     } else {
         priceWrap.style.display = 'none';
     }
@@ -289,12 +282,30 @@ function updateFormBlocks() {
 
 
 // ============================================================
-// STICKY BAR
+// STICKY BAR — verbergt bij Start Je Aanvraag (#contact)
 // ============================================================
 const stickyBar          = document.getElementById('stickySelection');
 const stickyTotal        = document.getElementById('stickyTotal');
 const stickyGroupModchip = document.getElementById('stickyGroupModchip');
 const stickyModchipChips = document.getElementById('stickyModchipChips');
+const contactSection     = document.getElementById('contact');
+
+function isAtContactSection() {
+    if (!contactSection) return false;
+    const rect = contactSection.getBoundingClientRect();
+    return rect.top < window.innerHeight * 0.8 && rect.bottom > 120;
+}
+
+function syncStickyVisibility() {
+    if (selectedConsoles.length > 0 && !isAtContactSection()) {
+        stickyBar.classList.add('visible');
+    } else {
+        stickyBar.classList.remove('visible');
+    }
+}
+
+window.addEventListener('scroll', syncStickyVisibility, { passive: true });
+window.addEventListener('resize', syncStickyVisibility, { passive: true });
 
 function consoleColor(c) {
     if (c.method === 'Kamikaze') return { bg: '#ef4444', color: '#fff' };
@@ -350,7 +361,7 @@ function updateStickyBar() {
         stickyBar.classList.remove('visible');
         return;
     }
-    stickyBar.classList.add('visible');
+    syncStickyVisibility();
     stickyGroupModchip.style.display = '';
 
     if (selectedConsoles.length === 1) {
@@ -377,8 +388,15 @@ function updateStickyBar() {
     }
 
     const total = consolesTotal() + garantieTotal();
-    stickyTotal.textContent = '€ ' + total + ',-';
-    stickyTotal.style.display = '';
+    const totalStr = '€ ' + total + ',-';
+
+    const stickyRight = document.querySelector('.sticky-right');
+    const aanvraagBtn = document.createElement('a');
+    aanvraagBtn.href = '#contact';
+    aanvraagBtn.className = 'sticky-aanvraag-btn';
+    aanvraagBtn.innerHTML = `<span class="sticky-btn-price">${totalStr}</span><span class="sticky-btn-divider"></span>Aanvraag <i class="fa-solid fa-arrow-right"></i>`;
+    stickyRight.appendChild(aanvraagBtn);
+    stickyTotal.style.display = 'none';
 }
 
 
