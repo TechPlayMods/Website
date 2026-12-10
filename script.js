@@ -60,6 +60,9 @@ function consolesTotal() {
     return selectedConsoles.reduce((s, c) => s + c.prijs, 0);
 }
 
+function garantieTotal() {
+    return state.garantie ? state.garantie.prijs * selectedConsoles.length : 0;
+}
 
 // ============================================================
 // SERVICE CARDS — geladen uit services.json
@@ -378,8 +381,7 @@ function updateStickyBar() {
     }
 
     // ── TOTAL + AANVRAAG KNOP ──
-    let total = consolesTotal();
-    if (hasGarantie) total += state.garantie.prijs;
+    let total = consolesTotal() + garantieTotal();
     const totalStr = '€ ' + total + ',-';
 
     const stickyRight = document.querySelector('.sticky-right');
@@ -420,14 +422,21 @@ function updateOrderSummary() {
         consoleRows.innerHTML = '';
     }
 
+   const gTotal = garantieTotal();
     if (hasGarantie) {
         const gName = document.getElementById('summaryGarantieName');
-        gName.textContent = state.garantie.label;
+        const aantalStr = (state.garantie.prijs > 0 && selectedConsoles.length > 1) ? ` (${selectedConsoles.length}×)` : '';
+        gName.textContent = state.garantie.label + aantalStr;
         gName.style.color = state.garantie.dagen === '180' ? '#f59e0b' : '#00ff88';
         gName.style.fontWeight = '700';
-        document.getElementById('summaryGarantiePrice').textContent = state.garantie.prijs === 0 ? 'Inbegrepen' : '+ € ' + state.garantie.prijs + ',-';
-        document.getElementById('summaryGarantiePrice').style.color = state.garantie.prijs > 0 ? '#f59e0b' : '';
+        document.getElementById('summaryGarantiePrice').textContent = gTotal === 0 ? 'Inbegrepen' : '+ € ' + gTotal + ',-';
+        document.getElementById('summaryGarantiePrice').style.color = gTotal > 0 ? '#f59e0b' : '';
     }
+
+    // Total
+    let total = 0;
+    if (hasConsole)  total += consolesTotal();
+    if (hasGarantie) total += gTotal;
 
     // Total
     let total = 0;
@@ -491,8 +500,8 @@ document.getElementById('modForm').addEventListener('submit', function(e) {
             bericht += `\n• ${c.label}${m} (€ ${c.prijs},-)`;
         });
         bericht += `\nGarantie: ${garantie.label}`;
-        if (garantie.prijs > 0) bericht += ` (+ € ${garantie.prijs},-)`;
-    }
+        const gTotal = garantie.prijs * selectedConsoles.length;
+        if (gTotal > 0) bericht += ` (+ € ${gTotal},-)`;
 
     if (opmerking) bericht += `\n\nOpmerking: ${opmerking}`;
 
