@@ -44,24 +44,21 @@ startTimer();
 
 
 // ============================================================
-// UNIFIED STATE
+// UNIFIED STATE — garantie per console ('90' of '180')
 // ============================================================
-const state = {
-    garantie: null,   // { dagen, label, prijs } — modchip garantie (geldt voor alle consoles)
-};
-const selectedConsoles = []; // [{ model, label, method, prijs }] — meerdere modchip consoles
+const selectedConsoles = []; // [{ model, label, method, prijs, garantie: '90' }]
 
-// Helper: console icoon per model
 function consoleIcon(model) {
     return model === 'Lite' ? 'boxicons:handheld-alt-filled' : 'game-icons:game-console';
 }
-// Helper: totale modchip prijs
+function garantiePrijs(dagen) {
+    return dagen === '180' ? 20 : 0;
+}
 function consolesTotal() {
     return selectedConsoles.reduce((s, c) => s + c.prijs, 0);
 }
-// Helper: totale garantie prijs (per console)
 function garantieTotal() {
-    return state.garantie ? state.garantie.prijs * selectedConsoles.length : 0;
+    return selectedConsoles.reduce((s, c) => s + garantiePrijs(c.garantie), 0);
 }
 
 
@@ -98,7 +95,6 @@ function buildServices(services) {
     }).join('');
 }
 
-// Laad services.json
 fetch('services.json')
     .then(r => r.json())
     .then(d => buildServices(d.services))
@@ -113,19 +109,14 @@ document.addEventListener('click', (e) => {
     if (!btn) return;
     e.preventDefault();
 
-    // Voeg console toe (meerdere toegestaan, ook duplicaten)
     selectedConsoles.push({
         model: btn.dataset.model,
         label: btn.dataset.label,
         method: btn.dataset.method || '',
-        prijs: parseInt(btn.dataset.prijs)
+        prijs: parseInt(btn.dataset.prijs),
+        garantie: '90'
     });
-    // Default garantie als nog niet gekozen
-    if (!state.garantie) {
-        state.garantie = { dagen: '90', label: '90 Dagen Garantie', prijs: 0 };
-    }
 
-    // Korte visuele bevestiging op de knop
     btn.classList.add('geselecteerd');
     btn.innerHTML = '<i class="fa-solid fa-check"></i> Toegevoegd';
     setTimeout(() => {
@@ -139,7 +130,7 @@ document.addEventListener('click', (e) => {
 
 
 // ============================================================
-// GARANTIE CARD BUTTONS
+// GARANTIE CARD BUTTONS → past garantie toe op laatst toegevoegde Switch
 // ============================================================
 document.querySelectorAll('.garantie-select-btn').forEach(btn => {
     btn.addEventListener('click', (e) => {
@@ -152,20 +143,18 @@ document.querySelectorAll('.garantie-select-btn').forEach(btn => {
         btn.classList.add('geselecteerd');
         btn.innerHTML = '<i class="fa-solid fa-check"></i> Geselecteerd';
 
-        state.garantie = {
-            dagen: btn.dataset.garantie,
-            label: btn.dataset.garantieLabel,
-            prijs: parseInt(btn.dataset.garantiePrijs)
-        };
+        if (selectedConsoles.length > 0) {
+            selectedConsoles[selectedConsoles.length - 1].garantie = btn.dataset.garantie;
+            refreshAll();
+        }
 
-        refreshAll();
         document.getElementById('contact').scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
 });
 
 
 // ============================================================
-// FORM — custom console dropdown / radio sync
+// FORM — custom console dropdown
 // ============================================================
 const consoleDropdown = document.getElementById('consoleDropdown');
 const consoleTrigger  = document.getElementById('consoleTrigger');
@@ -184,7 +173,8 @@ if (consoleDropdown && consoleTrigger && consoleValueEl) {
                 model: opt.dataset.value,
                 label: opt.dataset.label,
                 method: opt.dataset.method || '',
-                prijs: parseInt(opt.dataset.prijs)
+                prijs: parseInt(opt.dataset.prijs),
+                garantie: '90'
             };
             const badge = pendingConsole.method
                 ? `<span class="intake-method-badge intake-method-${pendingConsole.method.toLowerCase()}">${pendingConsole.method}</span>`
@@ -206,31 +196,15 @@ if (consoleDropdown && consoleTrigger && consoleValueEl) {
 document.getElementById('consoleAddBtn').addEventListener('click', () => {
     if (!pendingConsole) return;
     selectedConsoles.push({ ...pendingConsole });
-    if (!state.garantie) {
-        state.garantie = { dagen: '90', label: '90 Dagen Garantie', prijs: 0 };
-    }
     pendingConsole = null;
     if (consoleValueEl) consoleValueEl.textContent = 'Kies een model…';
     refreshAll();
 });
 
-// Verwijder een console uit de lijst
 function removeConsole(index) {
     selectedConsoles.splice(index, 1);
-    if (selectedConsoles.length === 0) state.garantie = null;
     refreshAll();
 }
-
-document.querySelectorAll('input[name="garantie"]').forEach(radio => {
-    radio.addEventListener('change', () => {
-        state.garantie = {
-            dagen: radio.value,
-            label: radio.value === '90' ? '90 Dagen Garantie' : '180 Dagen Garantie',
-            prijs: parseInt(radio.dataset.extra)
-        };
-        refreshAll();
-    });
-});
 
 
 // ============================================================
@@ -244,36 +218,46 @@ function refreshAll() {
 
 
 // ============================================================
-// FORM BLOCKS — show/hide garantie, show status labels
+// FORM BLOCKS — lijst met garantie-keuze per Switch
 // ============================================================
 function updateFormBlocks() {
     const hasConsole = selectedConsoles.length > 0;
 
-    // Show garantie radio only after at least one console chosen
-    document.getElementById('garantieFormGroup').style.display = hasConsole ? '' : 'none';
-    document.getElementById('moddingEmpty').style.display      = hasConsole ? 'none' : '';
+    document.getElementById('moddingEmpty').style.display = hasConsole ? 'none' : '';
 
-    // Render console list in form
     const listEl = document.getElementById('consoleList');
     listEl.style.display = hasConsole ? '' : 'none';
-    listEl.innerHTML = selectedConsoles.map((c, i) =>
-        `<div class="intake-console-item">
-            <span class="intake-console-namecol">${c.label}${c.method ? `<span class="intake-method-badge intake-method-${c.method.toLowerCase()}">${c.method}</span>` : ''}</span>
-            <span class="intake-console-prijs">€ ${c.prijs},-</span>
-            <button type="button" class="intake-console-remove" data-idx="${i}" aria-label="Verwijderen"><i class="fa-solid fa-xmark"></i></button>
-        </div>`
-    ).join('');
+    listEl.innerHTML = selectedConsoles.map((c, i) => {
+        const is180 = c.garantie === '180';
+        const itemTotal = c.prijs + garantiePrijs(c.garantie);
+        return `<div class="intake-console-item intake-console-card">
+            <div class="intake-console-top">
+                <span class="intake-console-namecol">${c.label}${c.method ? `<span class="intake-method-badge intake-method-${c.method.toLowerCase()}">${c.method}</span>` : ''}</span>
+                <span class="intake-console-prijs">€ ${itemTotal},-</span>
+                <button type="button" class="intake-console-remove" data-idx="${i}" aria-label="Verwijderen"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="console-garantie-toggle">
+                <button type="button" class="cgt-btn ${!is180 ? 'active-90' : ''}" data-idx="${i}" data-g="90">
+                    <i class="fa-solid fa-shield-halved"></i> 90 dagen <span>(Inbegrepen)</span>
+                </button>
+                <button type="button" class="cgt-btn ${is180 ? 'active-180' : ''}" data-idx="${i}" data-g="180">
+                    <i class="fa-solid fa-shield"></i> 180 dagen <span>(+ € 20,-)</span>
+                </button>
+            </div>
+        </div>`;
+    }).join('');
+
     listEl.querySelectorAll('.intake-console-remove').forEach(btn => {
         btn.addEventListener('click', () => removeConsole(parseInt(btn.dataset.idx)));
     });
+    listEl.querySelectorAll('.cgt-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const idx = parseInt(btn.dataset.idx);
+            selectedConsoles[idx].garantie = btn.dataset.g;
+            refreshAll();
+        });
+    });
 
-    // Sync garantie radio
-    if (state.garantie) {
-        const radio = document.querySelector(`input[name="garantie"][value="${state.garantie.dagen}"]`);
-        if (radio) radio.checked = true;
-    }
-
-    // Status badge
     const moddingStatus = document.getElementById('moddingStatus');
     if (moddingStatus) {
         moddingStatus.textContent = '';
@@ -290,23 +274,19 @@ const stickyTotal        = document.getElementById('stickyTotal');
 const stickyGroupModchip = document.getElementById('stickyGroupModchip');
 const stickyModchipChips = document.getElementById('stickyModchipChips');
 
-// Console-kleur op basis van methode: Kamikaze = rood, DAT0 = oranje
 function consoleColor(c) {
     if (c.method === 'Kamikaze') return { bg: '#ef4444', color: '#fff' };
     if (c.method === 'DAT0')     return { bg: '#fb923c', color: '#000' };
     if (c.model.includes('Lite')) return { bg: '#e2e8f0', color: '#0f1115' };
-    return { bg: '#00ff88', color: '#000' }; // V1/V2
+    return { bg: '#00ff88', color: '#000' };
 }
-// Unieke variant-sleutel per console (model + methode)
 function consoleVariant(c) {
     if (c.method === 'Kamikaze') return 'kamikaze';
     if (c.method === 'DAT0')     return 'dat0';
     if (c.model.includes('Lite')) return 'lite';
     return 'v1v2';
 }
-// Maak een badge
 function makeChip(label, style, onRemove) {
-    // Wrapper houdt de tekstbubbel en het kruis-bubbeltje samen
     const wrap = document.createElement('div');
     wrap.className = 'sticky-chip-wrap';
 
@@ -329,10 +309,8 @@ function makeChip(label, style, onRemove) {
     return wrap;
 }
 
-// Verwijder-helper
 function clearAllConsoles() {
     selectedConsoles.length = 0;
-    state.garantie = null;
     document.querySelectorAll('.aanvragen-btn').forEach(b => {
         b.classList.remove('geselecteerd');
         b.innerHTML = 'Selecteer <i class="fa-solid fa-arrow-right"></i>';
@@ -341,10 +319,8 @@ function clearAllConsoles() {
 }
 
 function updateStickyBar() {
-    const hasConsole  = selectedConsoles.length > 0;
-    const hasGarantie = !!state.garantie;
+    const hasConsole = selectedConsoles.length > 0;
 
-    // Clean up dynamic elements
     document.querySelectorAll('.sticky-aanvraag-btn').forEach(c => c.remove());
     stickyModchipChips.innerHTML = '';
 
@@ -353,18 +329,14 @@ function updateStickyBar() {
         return;
     }
     stickyBar.classList.add('visible');
-
-    // ── MODCHIP GROUP ──
     stickyGroupModchip.style.display = '';
 
-    // Console badges — bij 1 console de naam, bij meerdere een samenvatting
     if (selectedConsoles.length === 1) {
         const c = selectedConsoles[0];
         const col = consoleColor(c);
         stickyModchipChips.appendChild(makeChip(c.label, `background:${col.bg};color:${col.color};border-color:${col.bg};`, () => removeConsole(0)));
     } else {
         const n = selectedConsoles.length;
-        // Zelfde variant (model + methode)? → die kleur. Mix? → blauw
         const uniqueVariants = new Set(selectedConsoles.map(consoleVariant));
         const col = uniqueVariants.size === 1
             ? consoleColor(selectedConsoles[0])
@@ -372,19 +344,17 @@ function updateStickyBar() {
         stickyModchipChips.appendChild(makeChip(n + ' consoles', `background:${col.bg};color:${col.color};border-color:${col.bg};`, clearAllConsoles));
     }
 
-    // Garantie badge — schild + korte tekst
-    if (hasGarantie) {
-        const is180 = state.garantie.dagen === '180';
-        const style = is180
-            ? 'background:#f59e0b;color:#000;border-color:#f59e0b;'
-            : 'background:transparent;color:var(--text-muted);border-color:var(--border);';
-        const icon = is180 ? 'fa-shield' : 'fa-shield-halved';
-        const label = `<i class="fa-solid ${icon}" style="margin-right:6px;"></i>${state.garantie.dagen} dagen`;
-        stickyModchipChips.appendChild(makeChip(label, style));
+    // Garantie samenvatting-chip
+    const count180 = selectedConsoles.filter(c => c.garantie === '180').length;
+    if (count180 === selectedConsoles.length) {
+        stickyModchipChips.appendChild(makeChip('<i class="fa-solid fa-shield" style="margin-right:6px;"></i>180 dagen', 'background:#f59e0b;color:#000;border-color:#f59e0b;'));
+    } else if (count180 === 0) {
+        stickyModchipChips.appendChild(makeChip('<i class="fa-solid fa-shield-halved" style="margin-right:6px;"></i>90 dagen', 'background:transparent;color:var(--text-muted);border-color:var(--border);'));
+    } else {
+        stickyModchipChips.appendChild(makeChip(`<i class="fa-solid fa-shield" style="margin-right:6px;"></i>${count180}× 180d`, 'background:#f59e0b;color:#000;border-color:#f59e0b;'));
     }
 
-    // ── TOTAL + AANVRAAG KNOP ──
-    let total = consolesTotal() + garantieTotal();
+    const total = consolesTotal() + garantieTotal();
     const totalStr = '€ ' + total + ',-';
 
     const stickyRight = document.querySelector('.sticky-right');
@@ -401,48 +371,37 @@ function updateStickyBar() {
 // ORDER SUMMARY PANEL
 // ============================================================
 function updateOrderSummary() {
-    const hasConsole  = selectedConsoles.length > 0;
-    const hasGarantie = !!state.garantie;
+    const hasConsole = selectedConsoles.length > 0;
 
     document.getElementById('summaryPlaceholder').style.display     = hasConsole ? 'none' : '';
     document.getElementById('summaryModchipSection').style.display  = hasConsole ? '' : 'none';
-    document.getElementById('summaryGarantieRow').style.display     = hasGarantie ? '' : 'none';
-    document.getElementById('summaryGarantiePending').style.display = (hasConsole && !hasGarantie) ? '' : 'none';
     document.getElementById('summaryTotalWrap').style.display       = hasConsole ? '' : 'none';
     document.getElementById('summaryModchipIncludes').style.display = hasConsole ? '' : 'none';
 
-    // Render console rows
     const consoleRows = document.getElementById('summaryConsoleRows');
     if (hasConsole) {
         consoleRows.innerHTML = selectedConsoles.map(c => {
             const badge = c.method ? `<span class="summary-method-badge summary-method-${c.method.toLowerCase()}">${c.method}</span>` : '';
+            const is180 = c.garantie === '180';
+            const itemTotal = c.prijs + garantiePrijs(c.garantie);
+            const gHtml = is180
+                ? `<span class="summary-garantie-sub g-180"><i class="fa-solid fa-shield"></i> 180 dagen garantie (+ € 20,-)</span>`
+                : `<span class="summary-garantie-sub g-90"><i class="fa-solid fa-shield-halved"></i> 90 dagen garantie</span>`;
             return `<div class="order-row">
-                <div class="order-row-label"><span class="summary-console-namecol">${c.label}${badge}</span></div>
-                <span class="order-row-prijs">€ ${c.prijs},-</span>
+                <div class="order-row-label order-row-stack">
+                    <span class="summary-console-namecol">${c.label}${badge}</span>
+                    ${gHtml}
+                </div>
+                <span class="order-row-prijs">€ ${itemTotal},-</span>
             </div>`;
         }).join('');
     } else {
         consoleRows.innerHTML = '';
     }
 
-    const gTotal = garantieTotal();
-    if (hasGarantie) {
-        const gName = document.getElementById('summaryGarantieName');
-        const aantalStr = (state.garantie.prijs > 0 && selectedConsoles.length > 1) ? ` (${selectedConsoles.length}×)` : '';
-        gName.textContent = state.garantie.label + aantalStr;
-        gName.style.color = state.garantie.dagen === '180' ? '#f59e0b' : '#00ff88';
-        gName.style.fontWeight = '700';
-        document.getElementById('summaryGarantiePrice').textContent = gTotal === 0 ? 'Inbegrepen' : '+ € ' + gTotal + ',-';
-        document.getElementById('summaryGarantiePrice').style.color = gTotal > 0 ? '#f59e0b' : '';
-    }
-
-    // Total
-    let total = 0;
-    if (hasConsole)  total += consolesTotal();
-    if (hasGarantie) total += gTotal;
+    const total = consolesTotal() + garantieTotal();
     document.getElementById('summaryTotal').textContent = '€ ' + total + ',-';
 
-    // Includes list
     if (hasConsole) {
         document.getElementById('summaryModchipIncludesList').innerHTML = [
             '<li><i class="fa-solid fa-check"></i> Picofly RP2040 Zero chip</li>',
@@ -491,15 +450,13 @@ document.getElementById('modForm').addEventListener('submit', function(e) {
     let bericht = 'Hoi! Ik wil een aanvraag doen 🎮\n';
 
     if (selectedConsoles.length > 0) {
-        const garantie = state.garantie || { label: '90 Dagen Garantie', prijs: 0 };
         bericht += `\n🔧 Modchip Installatie`;
         selectedConsoles.forEach(c => {
             const m = c.method ? ` (${c.method})` : '';
-            bericht += `\n• ${c.label}${m} (€ ${c.prijs},-)`;
+            const gTekst = c.garantie === '180' ? '180 dagen garantie (+ € 20,-)' : '90 dagen garantie';
+            bericht += `\n• ${c.label}${m} (€ ${c.prijs},-) — ${gTekst}`;
         });
-        bericht += `\nGarantie: ${garantie.label}`;
-        const gTotal = garantie.prijs * selectedConsoles.length;
-        if (gTotal > 0) bericht += ` (+ € ${gTotal},-)`;
+        bericht += `\nTotaal: € ${consolesTotal() + garantieTotal()},-`;
     }
 
     if (opmerking) bericht += `\n\nOpmerking: ${opmerking}`;
@@ -542,7 +499,6 @@ document.querySelectorAll('.nav-link').forEach(link => {
 // ============================================================
 (function navScrollSpy() {
     const navLinks = [...document.querySelectorAll('#mainNav .nav-link')];
-    // Koppel elke link aan zijn sectie via de #hash en sorteer op paginavolgorde
     const map = navLinks
         .map(link => {
             const id = (link.getAttribute('href') || '').replace('#', '');
@@ -559,13 +515,12 @@ document.querySelectorAll('.nav-link').forEach(link => {
     }
 
     function onScroll() {
-        const offset = 140; // net onder de header
+        const offset = 140;
         let current = null;
         for (const { link, section } of map) {
             const top = section.getBoundingClientRect().top;
             if (top <= offset) current = link;
         }
-        // Onderaan de pagina: forceer laatste sectie (FAQ)
         if ((window.innerHeight + window.scrollY) >= document.body.offsetHeight - 4) {
             current = map[map.length - 1].link;
         }
@@ -670,7 +625,6 @@ loadReviews();
             </div>`;
         document.body.appendChild(toast);
 
-        // In-animatie
         requestAnimationFrame(() => requestAnimationFrame(() => toast.classList.add('visible')));
 
         let hideTimer;
@@ -678,16 +632,13 @@ loadReviews();
             clearTimeout(hideTimer);
             toast.classList.remove('visible');
             toast.addEventListener('transitionend', () => toast.remove(), { once: true });
-            setTimeout(() => toast.remove(), 700); // vangnet
+            setTimeout(() => toast.remove(), 700);
         }
 
         toast.querySelector('.gratis-toast-close').addEventListener('click', dismiss);
         hideTimer = setTimeout(dismiss, 6000);
     }
 
-    // Trigger pas nadat de gebruiker echt naar services scrollt.
-    // Als de sectie al bij het laden in beeld staat, wachten we tot
-    // de gebruiker minstens een stukje gescrold heeft.
     const obs = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
             if (entry.isIntersecting && window.scrollY > 50) {
@@ -699,8 +650,6 @@ loadReviews();
 
     obs.observe(servicesSection);
 
-    // Vangnet: als de observer door schermhoogte niet afvuurt,
-    // toon de toast zodra de gebruiker voorbij de top van services scrollt.
     function scrollFallback() {
         const rect = servicesSection.getBoundingClientRect();
         if (rect.top < window.innerHeight * 0.6 && rect.bottom > 0 && window.scrollY > 50) {
