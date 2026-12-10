@@ -214,6 +214,21 @@ function refreshAll() {
     updateStickyBar();
     updateOrderSummary();
     updateFormBlocks();
+    updateSubmitBtn();
+}
+
+function updateSubmitBtn() {
+    const priceWrap = document.getElementById('submitPriceWrap');
+    const priceEl   = document.getElementById('submitBtnPrice');
+    if (!priceWrap || !priceEl) return;
+
+    if (selectedConsoles.length > 0) {
+        const total = consolesTotal() + garantieTotal();
+        priceEl.textContent = '€ ' + total + ',-';
+        priceWrap.style.display = 'inline-flex';
+    } else {
+        priceWrap.style.display = 'none';
+    }
 }
 
 
@@ -355,15 +370,8 @@ function updateStickyBar() {
     }
 
     const total = consolesTotal() + garantieTotal();
-    const totalStr = '€ ' + total + ',-';
-
-    const stickyRight = document.querySelector('.sticky-right');
-    const aanvraagBtn = document.createElement('a');
-    aanvraagBtn.href = '#contact';
-    aanvraagBtn.className = 'sticky-aanvraag-btn';
-    aanvraagBtn.innerHTML = `<span class="sticky-btn-price">${totalStr}</span><span class="sticky-btn-divider"></span>Aanvraag <i class="fa-solid fa-arrow-right"></i>`;
-    stickyRight.appendChild(aanvraagBtn);
-    stickyTotal.style.display = 'none';
+    stickyTotal.textContent = '€ ' + total + ',-';
+    stickyTotal.style.display = '';
 }
 
 
