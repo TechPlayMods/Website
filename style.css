@@ -869,6 +869,20 @@ select:focus, textarea:focus { border-color: var(--primary); }
 .btn-submit.kleur-rd { background: #ff4500; color: #fff; }
 .btn-submit.kleur-dc { background: #5865f2; color: #fff; }
 
+#contactBlock .btn-submit {
+    margin-top: 18px;
+}
+
+.submit-price-wrap {
+    display: inline-flex;
+    align-items: center;
+}
+
+.btn-submit .sticky-btn-divider {
+    background: currentColor;
+    opacity: 0.35;
+}
+
 /* Success Box */
 .hidden { display: none !important; }
 
