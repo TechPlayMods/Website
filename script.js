@@ -238,10 +238,10 @@ function updateFormBlocks() {
             </div>
             <div class="console-garantie-toggle">
                 <button type="button" class="cgt-btn ${!is180 ? 'active-90' : ''}" data-idx="${i}" data-g="90">
-                    <i class="fa-solid fa-shield-halved"></i> 90 dagen <span>(Inbegrepen)</span>
+                    <i class="fa-solid fa-shield-halved"></i> 90 dagen
                 </button>
                 <button type="button" class="cgt-btn ${is180 ? 'active-180' : ''}" data-idx="${i}" data-g="180">
-                    <i class="fa-solid fa-shield"></i> 180 dagen <span>(+ € 20,-)</span>
+                    <i class="fa-solid fa-shield"></i> 180 dagen
                 </button>
             </div>
         </div>`;
