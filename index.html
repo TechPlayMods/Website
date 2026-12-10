@@ -431,15 +431,39 @@
                                 <div class="form-group">
                                     <label for="console">Welke Switch(es) heb je?</label>
                                     <div class="intake-add-row">
-                                        <div class="intake-select-wrap">
-                                            <select id="console">
-                                                <option value="" disabled selected>Kies een model…</option>
-                                                <option value="V1/V2" data-prijs="85" data-label="Switch V1 / V2" data-method="">Switch V1 / V2</option>
-                                                <option value="OLED-DAT0" data-prijs="110" data-label="Switch OLED" data-method="DAT0">Switch OLED — DAT0 Adapter</option>
-                                                <option value="OLED-Kamikaze" data-prijs="130" data-label="Switch OLED" data-method="Kamikaze">Switch OLED — Kamikaze</option>
-                                                <option value="Lite" data-prijs="90" data-label="Switch Lite" data-method="">Switch Lite</option>
-                                            </select>
-                                            <i class="fa-solid fa-chevron-down intake-select-arrow"></i>
+                                        <div class="custom-select" id="consoleDropdown">
+                                            <button type="button" class="custom-select-trigger" id="consoleTrigger" aria-expanded="false">
+                                                <span class="custom-select-value" id="consoleValue">Kies een model…</span>
+                                                <i class="fa-solid fa-chevron-down custom-select-arrow"></i>
+                                            </button>
+                                            <div class="custom-select-menu" id="consoleMenu">
+                                                <button type="button" class="custom-select-option" data-value="V1/V2" data-prijs="85" data-label="Switch V1 / V2" data-method="">
+                                                    <span class="cso-left">
+                                                        <span class="cso-name">Switch V1 / V2</span>
+                                                    </span>
+                                                    <span class="cso-price">€ 85,-</span>
+                                                </button>
+                                                <button type="button" class="custom-select-option" data-value="OLED-DAT0" data-prijs="110" data-label="Switch OLED" data-method="DAT0">
+                                                    <span class="cso-left">
+                                                        <span class="cso-name">Switch OLED</span>
+                                                        <span class="intake-method-badge intake-method-dat0">DAT0 Adapter</span>
+                                                    </span>
+                                                    <span class="cso-price">€ 110,-</span>
+                                                </button>
+                                                <button type="button" class="custom-select-option" data-value="OLED-Kamikaze" data-prijs="130" data-label="Switch OLED" data-method="Kamikaze">
+                                                    <span class="cso-left">
+                                                        <span class="cso-name">Switch OLED</span>
+                                                        <span class="intake-method-badge intake-method-kamikaze">Kamikaze</span>
+                                                    </span>
+                                                    <span class="cso-price">€ 130,-</span>
+                                                </button>
+                                                <button type="button" class="custom-select-option" data-value="Lite" data-prijs="90" data-label="Switch Lite" data-method="">
+                                                    <span class="cso-left">
+                                                        <span class="cso-name">Switch Lite</span>
+                                                    </span>
+                                                    <span class="cso-price">€ 90,-</span>
+                                                </button>
+                                            </div>
                                         </div>
                                         <button type="button" class="intake-add-btn" id="consoleAddBtn"><i class="fa-solid fa-plus"></i> Toevoegen</button>
                                     </div>
