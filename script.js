@@ -163,20 +163,48 @@ document.querySelectorAll('.garantie-select-btn').forEach(btn => {
 // ============================================================
 // FORM — manual dropdown / radio sync
 // ============================================================
-const consoleSelect = document.getElementById('console');
-document.getElementById('consoleAddBtn').addEventListener('click', () => {
-    const opt = consoleSelect.options[consoleSelect.selectedIndex];
-    if (!consoleSelect.value) return;
-    selectedConsoles.push({
-        model: consoleSelect.value,
-        label: opt.dataset.label || opt.text.split(' — ')[0],
-        method: opt.dataset.method || '',
-        prijs: parseInt(opt.dataset.prijs)
+const consoleDropdown = document.getElementById('consoleDropdown');
+const consoleTrigger  = document.getElementById('consoleTrigger');
+const consoleValueEl  = document.getElementById('consoleValue');
+let pendingConsole    = null;
+
+consoleTrigger.addEventListener('click', () => {
+    const isOpen = consoleDropdown.classList.toggle('open');
+    consoleTrigger.setAttribute('aria-expanded', isOpen);
+});
+
+document.querySelectorAll('.custom-select-option').forEach(opt => {
+    opt.addEventListener('click', () => {
+        pendingConsole = {
+            model: opt.dataset.value,
+            label: opt.dataset.label,
+            method: opt.dataset.method || '',
+            prijs: parseInt(opt.dataset.prijs)
+        };
+        const badge = pendingConsole.method
+            ? `<span class="intake-method-badge intake-method-${pendingConsole.method.toLowerCase()}">${pendingConsole.method}</span>`
+            : '';
+        consoleValueEl.innerHTML = `<span class="cso-left"><span class="cso-name">${pendingConsole.label}</span>${badge}</span><span class="cso-price">€ ${pendingConsole.prijs},-</span>`;
+        consoleDropdown.classList.remove('open');
+        consoleTrigger.setAttribute('aria-expanded', 'false');
     });
+});
+
+document.addEventListener('click', (e) => {
+    if (!consoleDropdown.contains(e.target)) {
+        consoleDropdown.classList.remove('open');
+        consoleTrigger.setAttribute('aria-expanded', 'false');
+    }
+});
+
+document.getElementById('consoleAddBtn').addEventListener('click', () => {
+    if (!pendingConsole) return;
+    selectedConsoles.push({ ...pendingConsole });
     if (!state.garantie) {
         state.garantie = { dagen: '90', label: '90 Dagen Garantie', prijs: 0 };
     }
-    consoleSelect.value = '';
+    pendingConsole = null;
+    consoleValueEl.textContent = 'Kies een model…';
     refreshAll();
 });
 
